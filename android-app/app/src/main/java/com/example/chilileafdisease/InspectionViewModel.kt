@@ -8,14 +8,28 @@ import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * State UI eksplisit untuk layar inspeksi penyakit daun cabai ([MainActivity]).
@@ -32,7 +46,8 @@ sealed interface InspectionUiState {
         val prediction: ChiliLeafClassifier.PredictionResult,
         val reportText: String,
         val statusMessage: String,
-        val historySaved: Boolean
+        val historySaved: Boolean,
+        val inputId: String = ""
     ) : InspectionUiState
 
     data class Error(
@@ -50,20 +65,178 @@ class InspectionViewModel @JvmOverloads constructor(
     application: Application,
     private val historyRepository: HistoryRepository = HistoryRepository.create(application),
     private val backgroundExecutor: Executor = Executors.newSingleThreadExecutor(),
-    private val classifierFactory: (Context) -> ChiliLeafClassifier = { ctx -> ChiliLeafClassifier(ctx) }
+    private val classifierFactory: (Context) -> LeafClassifierEngine = { ctx -> ChiliLeafClassifier(ctx) },
+    private val workerDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val diagnosticSink: (String) -> Unit = { msg ->
+        runCatching { android.util.Log.w("InspectionViewModel", msg) }
+    }
 ) : AndroidViewModel(application) {
+
+    companion object {
+        const val MAX_CONCURRENT_INFERENCES: Int = 1
+        const val MAX_QUEUED_REQUESTS: Int = 1
+    }
 
     private val _uiState = MutableStateFlow<InspectionUiState>(InspectionUiState.Idle)
     val uiState: StateFlow<InspectionUiState> = _uiState.asStateFlow()
 
     @Volatile
-    private var classifier: ChiliLeafClassifier? = null
+    private var classifier: LeafClassifierEngine? = null
 
     @Volatile
     var classifierLoadCount: Int = 0
         private set
 
     var pendingCameraUri: Uri? = null
+
+    private val latestRequestId = AtomicLong(0L)
+    private val cleared = AtomicBoolean(false)
+    private val activeInferences = AtomicInteger(0)
+    private val peakConcurrentInferences = AtomicInteger(0)
+    private val queuedRequests = AtomicInteger(0)
+    private val peakQueuedRequests = AtomicInteger(0)
+    private val inferenceSemaphore = Semaphore(MAX_CONCURRENT_INFERENCES)
+    private val scope = CoroutineScope(SupervisorJob() + workerDispatcher)
+
+    @Volatile
+    private var activeJob: Job? = null
+
+    @Volatile
+    var lastSubmittedInputId: String? = null
+        private set
+
+    fun getPeakConcurrentInferences(): Int = peakConcurrentInferences.get()
+
+    fun getPeakQueuedRequests(): Int = peakQueuedRequests.get()
+
+    fun isViewModelCleared(): Boolean = cleared.get()
+
+    /**
+     * Mengembalikan layar inspeksi ke state awal [InspectionUiState.Idle] tanpa hasil lama.
+     */
+    fun resetToIdle() {
+        latestRequestId.incrementAndGet()
+        activeJob?.cancel()
+        activeJob = null
+        lastSubmittedInputId = null
+        _uiState.value = InspectionUiState.Idle
+    }
+
+    /**
+     * Pipeline klasifikasi asinkron deterministik dengan kebijakan latest-wins,
+     * pembatalan job lama, batas konkurensi [MAX_CONCURRENT_INFERENCES], dan
+     * sanitasi error/diagnostik. Dapat diuji penuh pada JVM tanpa Activity/LiteRT.
+     */
+    fun <T> submitClassification(
+        inputId: String,
+        loader: suspend () -> ImageReadResult<T>,
+        classifyBlock: suspend (T) -> ChiliLeafClassifier.PredictionResult,
+        historySaveBlock: (ChiliLeafClassifier.PredictionResult, T) -> Any? = { _, _ -> Unit }
+    ): Job {
+        if (cleared.get()) {
+            return Job().apply { cancel() }
+        }
+        val requestId = latestRequestId.incrementAndGet()
+        lastSubmittedInputId = inputId
+        activeJob?.cancel()
+        _uiState.value = InspectionUiState.Loading("Memproses gambar...")
+
+        val job = scope.launch {
+            val currentQueued = queuedRequests.incrementAndGet()
+            updatePeak(peakQueuedRequests, currentQueued)
+            val dequeued = AtomicBoolean(false)
+            try {
+                withContext(workerDispatcher) {
+                    inferenceSemaphore.withPermit {
+                        if (dequeued.compareAndSet(false, true)) {
+                            queuedRequests.decrementAndGet()
+                        }
+                        val currentActive = activeInferences.incrementAndGet()
+                        updatePeak(peakConcurrentInferences, currentActive)
+                        try {
+                            if (cleared.get() || latestRequestId.get() != requestId) return@withPermit
+
+                            when (val readResult = loader()) {
+                                is ImageReadResult.Empty -> {
+                                    if (!cleared.get() && latestRequestId.get() == requestId) {
+                                        _uiState.value = InspectionUiState.Error(
+                                            statusMessage = "Input gambar kosong",
+                                            detailMessage = readResult.reason
+                                        )
+                                    }
+                                    return@withPermit
+                                }
+                                is ImageReadResult.Failure -> {
+                                    if (!cleared.get() && latestRequestId.get() == requestId) {
+                                        _uiState.value = InspectionUiState.Error(
+                                            statusMessage = "Gagal melakukan prediksi",
+                                            detailMessage = readResult.userMessage
+                                        )
+                                    }
+                                    return@withPermit
+                                }
+                                is ImageReadResult.Success -> {
+                                    if (cleared.get() || latestRequestId.get() != requestId) return@withPermit
+                                    val prediction = classifyBlock(readResult.value)
+                                    if (cleared.get() || latestRequestId.get() != requestId) return@withPermit
+
+                                    val reportText = TreatmentAdvisor.formatPredictionReport(prediction)
+                                    val historySaved = runCatching {
+                                        historySaveBlock(prediction, readResult.value)
+                                    }.isSuccess
+
+                                    val statusMessage = if (historySaved) {
+                                        "Analisis berhasil diselesaikan"
+                                    } else {
+                                        "Analisis berhasil, tetapi riwayat gagal disimpan"
+                                    }
+
+                                    if (!cleared.get() && latestRequestId.get() == requestId) {
+                                        _uiState.value = InspectionUiState.Result(
+                                            bitmap = readResult.value as? Bitmap,
+                                            prediction = prediction,
+                                            reportText = reportText,
+                                            statusMessage = statusMessage,
+                                            historySaved = historySaved,
+                                            inputId = inputId
+                                        )
+                                    }
+                                }
+                            }
+                        } finally {
+                            activeInferences.decrementAndGet()
+                        }
+                    }
+                }
+            } catch (ce: CancellationException) {
+                if (dequeued.compareAndSet(false, true)) {
+                    queuedRequests.decrementAndGet()
+                }
+                throw ce
+            } catch (e: Exception) {
+                val redactedLog = DiagnosticRedactor.redact(
+                    "Classification error: ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
+                )
+                diagnosticSink(redactedLog)
+                if (!cleared.get() && latestRequestId.get() == requestId) {
+                    _uiState.value = InspectionUiState.Error(
+                        statusMessage = "Gagal melakukan prediksi",
+                        detailMessage = DiagnosticRedactor.sanitizeForUi(e)
+                    )
+                }
+            }
+        }
+        activeJob = job
+        return job
+    }
+
+    private fun updatePeak(target: AtomicInteger, candidate: Int) {
+        while (true) {
+            val prev = target.get()
+            if (candidate <= prev) return
+            if (target.compareAndSet(prev, candidate)) return
+        }
+    }
 
     /**
      * Memulai proses pembacaan gambar, koreksi EXIF, inferensi TFLite, dan penyimpanan riwayat.
@@ -119,12 +292,13 @@ class InspectionViewModel @JvmOverloads constructor(
                 historySaved = historySaved
             )
         } catch (e: Exception) {
-            runCatching {
-                android.util.Log.e("InspectionViewModel", "Classification pipeline error", e)
-            }
+            val redactedLog = DiagnosticRedactor.redact(
+                "Classification pipeline error: ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
+            )
+            diagnosticSink(redactedLog)
             _uiState.value = InspectionUiState.Error(
                 statusMessage = "Gagal melakukan prediksi",
-                detailMessage = "Gambar tidak dapat diproses: ${e.message ?: e.javaClass.simpleName}"
+                detailMessage = DiagnosticRedactor.sanitizeForUi(e)
             )
         }
     }
@@ -180,7 +354,7 @@ class InspectionViewModel @JvmOverloads constructor(
      * sehingga rotasi layar tidak memicu pemuatan ulang model 8,5 MB.
      */
     @Synchronized
-    internal fun getOrCreateClassifier(): ChiliLeafClassifier {
+    internal fun getOrCreateClassifier(): LeafClassifierEngine {
         classifier?.let { return it }
         return classifierFactory(getApplication<Application>().applicationContext).also {
             classifier = it
@@ -238,7 +412,16 @@ class InspectionViewModel @JvmOverloads constructor(
         )
     }
 
+    internal fun clearForTest() {
+        onCleared()
+    }
+
     override fun onCleared() {
+        cleared.set(true)
+        latestRequestId.incrementAndGet()
+        activeJob?.cancel()
+        activeJob = null
+        scope.cancel()
         val engineToClose = classifier
         classifier = null
         if (backgroundExecutor is ExecutorService) {

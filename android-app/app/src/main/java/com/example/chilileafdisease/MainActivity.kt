@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
                 cameraLauncher.launch(viewModel.createTempCameraUri(this))
             } catch (e: Exception) {
                 val message = "Gagal membuka kamera. Periksa akses kamera dan coba kembali."
-                viewModel.onCameraLaunchError(message, e.message ?: "Terjadi kesalahan.")
+                viewModel.onCameraLaunchError(message, DiagnosticRedactor.sanitizeForUi(e))
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
         }

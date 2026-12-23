@@ -266,6 +266,47 @@ class HistoryRepository(
     }
 
     /**
+     * Menghapus satu catatan riwayat beserta file foto turunannya jika ada.
+     */
+    @Synchronized
+    fun deleteRecord(timestamp: Long, photoFileName: String = ""): Boolean {
+        val current = getHistory()
+        val safeTargetPhoto = sanitizeFileName(photoFileName)
+        val index = current.indexOfFirst { record ->
+            record.timestamp == timestamp &&
+                (safeTargetPhoto.isEmpty() || record.photoFileName == safeTargetPhoto)
+        }
+        if (index < 0) return false
+
+        val removed = current[index]
+        val updated = current.filterIndexed { i, _ -> i != index }
+        val serialized = serializeRecords(updated, SCHEMA_VERSION)
+        val saved = prefs.edit().putString(KEY_DETECTIONS, serialized).commit()
+        if (saved && removed.photoFileName.isNotBlank()) {
+            File(photoDirectory, removed.photoFileName).delete()
+        }
+        return saved
+    }
+
+    /**
+     * Membersihkan file foto sementara kamera agar tidak menumpuk di cache.
+     */
+    fun cleanupTempCameraFiles(cameraDir: File, maxKeep: Int = 5): Int {
+        if (!cameraDir.exists() || !cameraDir.isDirectory) return 0
+        val files = cameraDir.listFiles()
+            ?.filter { it.isFile }
+            ?.sortedByDescending { it.lastModified() }
+            ?: return 0
+        var deleted = 0
+        for (file in files.drop(maxKeep.coerceAtLeast(0))) {
+            if (file.delete()) {
+                deleted++
+            }
+        }
+        return deleted
+    }
+
+    /**
      * Menghapus seluruh catatan riwayat dari [SharedPreferences] dan menghapus semua file foto scan.
      */
     @Synchronized
