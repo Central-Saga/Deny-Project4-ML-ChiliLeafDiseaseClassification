@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.0.0",
+  "model_name": "chilileaf_mobilenetv2_float32",
+  "model_version": "1.0.0",
+  "modality": "image",
+  "model_path": "ml-contract/model.tflite",
+  "model_sha256": "989f6ce8af959779c524ba7e85254e6de957d4145ad51ece341a3a3fdea47159",
+  "labels": [
+    "Anthracnose",
+    "Cercospora Leaf Spot",
+    "Fresh Leaf",
+    "Leaf Curl Disease"
+  ],
+  "test_split": {
+    "path": "data/splits/test.csv",
+    "images_dir": "data/test_images",
+    "sha256": "112504e9405548cc351ef6185938eee3aeeb0f5ec16f8f9b1f2f1885af82c799",
+    "num_samples": 205,
+    "class_counts": {
+      "Anthracnose": 39,
+      "Cercospora Leaf Spot": 50,
+      "Fresh Leaf": 62,
+      "Leaf Curl Disease": 54
+    }
+  },
+  "metrics": {
+    "accuracy": 0.95122,
+    "macro_precision": 0.957832,
+    "macro_recall": 0.940056,
+    "macro_f1": 0.944418,
+    "weighted_f1": 0.950779,
+    "brier_score": 0.079707,
+    "ece": 0.040188,
+    "per_class": {
+      "Anthracnose": {
+        "class_id": 0,
+        "precision": 1.0,
+        "recall": 0.794872,
+        "f1": 0.885714,
+        "support": 39
+      },
+      "Cercospora Leaf Spot": {
+        "class_id": 1,
+        "precision": 0.847458,
+        "recall": 1.0,
+        "f1": 0.917431,
+        "support": 50
+      },
+      "Fresh Leaf": {
+        "class_id": 2,
+        "precision": 0.983871,
+        "recall": 0.983871,
+        "f1": 0.983871,
+        "support": 62
+      },
+      "Leaf Curl Disease": {
+        "class_id": 3,
+        "precision": 1.0,
+        "recall": 0.981481,
+        "f1": 0.990654,
+        "support": 54
+      }
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "Anthracnose",
+      "Cercospora Leaf Spot",
+      "Fresh Leaf",
+      "Leaf Curl Disease"
+    ],
+    "matrix": [
+      [
+        31,
+        7,
+        1,
+        0
+      ],
+      [
+        0,
+        50,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        61,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        53
+      ]
+    ]
+  },
+  "selective_prediction": {
+    "confidence_threshold": 0.7,
+    "uncertain_label": "UNCERTAIN",
+    "confident_count": 187,
+    "abstain_count": 18,
+    "coverage": 0.912195,
+    "abstain_rate": 0.087805,
+    "selective_accuracy": 0.97861,
+    "confident_accuracy": 0.97861,
+    "confident_macro_f1": 0.971057,
+    "selective_risk": 0.02139,
+    "confident_confusion_matrix": {
+      "labels": [
+        "Anthracnose",
+        "Cercospora Leaf Spot",
+        "Fresh Leaf",
+        "Leaf Curl Disease"
+      ],
+      "matrix": [
+        [
+          24,
+          3,
+          1,
+          0
+        ],
+        [
+          0,
+          48,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          58,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          53
+        ]
+      ]
+    }
+  },
+  "abstain_profile": {
+    "enabled": true,
+    "threshold": 0.7,
+    "uncertain_label": "UNCERTAIN",
+    "coverage": 0.912195,
+    "abstain_rate": 0.087805,
+    "selective_accuracy": 0.97861,
+    "selective_risk": 0.02139
+  },
+  "baseline_comparison": {
+    "model_accuracy": 0.95122,
+    "model_macro_f1": 0.944418,
+    "majority_class_accuracy": 0.302439,
+    "majority_class_macro_f1": 0.116105,
+    "accuracy_gain_over_majority": 0.648781,
+    "macro_f1_gain_over_majority": 0.828313,
+    "beats_all_baselines": true
+  },
+  "baselines": {
+    "majority_class": {
+      "predicted_class": "Fresh Leaf",
+      "accuracy": 0.302439,
+      "macro_f1": 0.116105
+    },
+    "uniform_random": {
+      "accuracy": 0.25,
+      "macro_f1": 0.25
+    },
+    "training_notebook_checkpoint_reference": {
+      "test_samples": 205,
+      "accuracy": 0.9415,
+      "macro_f1": 0.9322,
+      "weighted_f1": 0.9401
+    }
+  },
+  "thresholds": {
+    "min_accuracy": 0.85,
+    "min_macro_f1": 0.85,
+    "min_weighted_f1": 0.85,
+    "min_per_class_f1": 0.8,
+    "max_brier_score": 0.2,
+    "min_coverage": 0.8,
+    "max_abstain_rate": 0.2,
+    "max_selective_risk": 0.05,
+    "min_margin_over_majority_f1": 0.4
+  },
+  "threshold_checks": {
+    "accuracy_pass": true,
+    "macro_f1_pass": true,
+    "weighted_f1_pass": true,
+    "per_class_f1_pass": true,
+    "brier_score_pass": true,
+    "coverage_pass": true,
+    "abstain_rate_pass": true,
+    "selective_risk_pass": true,
+    "beats_majority_baseline": true,
+    "beats_uniform_baseline": true
+  },
+  "all_thresholds_passed": true
+}

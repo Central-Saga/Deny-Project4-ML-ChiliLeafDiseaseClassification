@@ -13,6 +13,53 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
+val mlContractDir = rootProject.file("../ml-contract")
+val generatedMlAssetsDir = layout.buildDirectory.dir("generated/mlAssets")
+
+val syncMlAssets by tasks.registering(Sync::class) {
+    description = "Syncs ML contract artifacts (model.tflite, model_manifest.json, labels.txt, normalization.json) from ml-contract/ into generated assets with SHA-256 verification"
+    from(mlContractDir) {
+        include("model.tflite", "model_manifest.json", "labels.txt", "normalization.json")
+    }
+    into(generatedMlAssetsDir)
+
+    doLast {
+        val outDir = generatedMlAssetsDir.get().asFile
+        val manifestFile = File(outDir, "model_manifest.json")
+        if (!manifestFile.isFile) {
+            throw GradleException("Missing model_manifest.json in ${outDir.absolutePath}")
+        }
+        val manifestText = manifestFile.readText(Charsets.UTF_8)
+        val shaRegex = Regex(""""model_sha256"\s*:\s*"([0-9a-fA-F]{64})"""")
+        val expectedSha = shaRegex.find(manifestText)?.groupValues?.get(1)?.lowercase(Locale.US)
+            ?: throw GradleException("model_sha256 not found in model_manifest.json")
+
+        val modelFile = File(outDir, "model.tflite")
+        if (!modelFile.isFile) {
+            throw GradleException("Synced model.tflite not found at ${modelFile.absolutePath}")
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        modelFile.inputStream().use { input ->
+            val buf = ByteArray(65536)
+            var r: Int
+            while (input.read(buf).also { r = it } > 0) {
+                digest.update(buf, 0, r)
+            }
+        }
+        val actualSha = digest.digest().joinToString("") { b ->
+            String.format(Locale.US, "%02x", b)
+        }
+        if (actualSha != expectedSha) {
+            throw GradleException("SHA-256 mismatch for synced model.tflite! Expected $expectedSha, got $actualSha")
+        }
+        logger.lifecycle("Synced ml-contract assets into ${outDir.absolutePath} (model.tflite SHA-256: $actualSha)")
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(syncMlAssets)
+}
+
 android {
     namespace = "com.example.chilileafdisease"
     compileSdk {
@@ -68,6 +115,17 @@ android {
             )
         }
     }
+
+    androidResources {
+        noCompress += listOf("tflite")
+    }
+
+    sourceSets {
+        getByName("main") {
+            assets.directories.add(generatedMlAssetsDir.get().asFile.absolutePath)
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -84,44 +142,4 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(libs.litert)
-}
-
-val syncModelArtifacts = tasks.register("syncModelArtifacts") {
-    description = "Syncs single-source ML model artifact from ml/models into assets with SHA-256 verification"
-    val sourceModel = rootProject.file("../ml/models/mobilenetv2_chili_float32.tflite")
-    val targetDir = file("src/main/assets")
-    val targetModel = File(targetDir, "mobilenetv2_chili_float32.tflite")
-    val expectedSha256 = "989F6CE8AF959779C524BA7E85254E6DE957D4145AD51ECE341A3A3FDEA47159"
-
-    inputs.file(sourceModel)
-    outputs.file(targetModel)
-
-    doLast {
-        if (!sourceModel.exists()) {
-            throw GradleException("Single-source model artifact not found at ${sourceModel.absolutePath}")
-        }
-        val digest = MessageDigest.getInstance("SHA-256")
-        sourceModel.inputStream().use { input ->
-            val buf = ByteArray(65536)
-            var r: Int
-            while (input.read(buf).also { r = it } > 0) {
-                digest.update(buf, 0, r)
-            }
-        }
-        val actualSha256 = digest.digest().joinToString("") { b ->
-            String.format(Locale.US, "%02X", b)
-        }
-        if (actualSha256 != expectedSha256) {
-            throw GradleException("Checksum mismatch for ${sourceModel.name}! Expected $expectedSha256 but got $actualSha256")
-        }
-        targetDir.mkdirs()
-        if (!targetModel.exists() || targetModel.length() != sourceModel.length()) {
-            sourceModel.copyTo(targetModel, overwrite = true)
-            logger.lifecycle("Synchronized single-source ${sourceModel.name} to assets (SHA-256: $actualSha256)")
-        }
-    }
-}
-
-tasks.named("preBuild").configure {
-    dependsOn(syncModelArtifacts)
 }

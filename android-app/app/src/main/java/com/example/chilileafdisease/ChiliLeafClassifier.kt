@@ -14,8 +14,7 @@ import kotlin.math.min
 class ChiliLeafClassifier(context: Context) : AutoCloseable {
 
     companion object {
-        internal const val MODEL_NAME =
-            "mobilenetv2_chili_float32.tflite"
+        internal const val MODEL_NAME = "model.tflite"
         internal const val LABELS_FILE = "labels.txt"
         internal const val IMAGE_SIZE = 224
         internal const val NUM_CHANNELS = 3

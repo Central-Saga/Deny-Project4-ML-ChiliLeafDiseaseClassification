@@ -9,7 +9,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ML_DIR = REPO_ROOT / "ml"
 MODELS_DIR = ML_DIR / "models"
 RESULTS_DIR = ML_DIR / "results"
-ANDROID_ASSETS_DIR = REPO_ROOT / "android-app" / "app" / "src" / "main" / "assets"
+CONTRACT_DIR = REPO_ROOT / "ml-contract"
+GENERATED_ML_ASSETS_DIR = (
+    REPO_ROOT / "android-app" / "app" / "build" / "generated" / "mlAssets"
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -57,33 +60,33 @@ class TestMLReproducibility(unittest.TestCase):
         self.assertIn("Test Accuracy: 94.15%", report_text)
         self.assertIn("Test Loss: 0.1676", report_text)
 
-    def test_model_and_labels_parity_with_android_assets(self):
+    def test_model_and_labels_parity_with_ml_contract_and_android_assets(self):
         ml_tflite = MODELS_DIR / "mobilenetv2_chili_float32.tflite"
-        app_tflite = ANDROID_ASSETS_DIR / "mobilenetv2_chili_float32.tflite"
-        self.assertTrue(ml_tflite.exists(), "Model tunggal di ml/models/ harus ada")
-        self.assertEqual(
-            "989F6CE8AF959779C524BA7E85254E6DE957D4145AD51ECE341A3A3FDEA47159",
-            sha256_file(ml_tflite),
-        )
+        contract_tflite = CONTRACT_DIR / "model.tflite"
+        manifest_path = CONTRACT_DIR / "model_manifest.json"
+        expected_sha = "989F6CE8AF959779C524BA7E85254E6DE957D4145AD51ECE341A3A3FDEA47159"
 
-        # Jika app_tflite belum tersinkronisasi (misal clone bersih sebelum gradle build),
-        # salin dari single-source untuk memverifikasi kesesuaian target assets
-        if not app_tflite.exists():
-            import shutil
-            ANDROID_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ml_tflite, app_tflite)
+        self.assertTrue(ml_tflite.exists(), "Model di ml/models/ harus ada")
+        self.assertTrue(contract_tflite.exists(), "Model kontrak di ml-contract/model.tflite harus ada")
+        self.assertTrue(manifest_path.exists(), "Manifest kontrak di ml-contract/model_manifest.json harus ada")
 
-        self.assertTrue(app_tflite.exists())
-        self.assertEqual(sha256_file(ml_tflite), sha256_file(app_tflite))
+        self.assertEqual(expected_sha, sha256_file(ml_tflite))
+        self.assertEqual(expected_sha, sha256_file(contract_tflite))
+
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(expected_sha, manifest["model_sha256"].upper())
+
+        if (GENERATED_ML_ASSETS_DIR / "model.tflite").exists():
+            self.assertEqual(expected_sha, sha256_file(GENERATED_ML_ASSETS_DIR / "model.tflite"))
 
         ml_labels = [
             l.strip()
             for l in (MODELS_DIR / "labels.txt").read_text(encoding="utf-8").splitlines()
             if l.strip()
         ]
-        app_labels = [
+        contract_labels = [
             l.strip()
-            for l in (ANDROID_ASSETS_DIR / "labels.txt").read_text(encoding="utf-8").splitlines()
+            for l in (CONTRACT_DIR / "labels.txt").read_text(encoding="utf-8").splitlines()
             if l.strip()
         ]
         expected_labels = [
@@ -93,7 +96,8 @@ class TestMLReproducibility(unittest.TestCase):
             "Leaf Curl Disease",
         ]
         self.assertEqual(expected_labels, ml_labels)
-        self.assertEqual(expected_labels, app_labels)
+        self.assertEqual(expected_labels, contract_labels)
+        self.assertEqual(expected_labels, manifest["labels"])
 
 
 if __name__ == "__main__":

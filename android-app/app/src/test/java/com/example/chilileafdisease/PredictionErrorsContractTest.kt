@@ -16,7 +16,7 @@ class PredictionErrorsContractTest {
     @Test
     fun predictionErrorsCsv_usesOnlyAndroidLabelsAndValidConfidence() {
         val labels = ChiliLeafClassifier.validateLabels(
-            ChiliLeafClassifier.parseLabels(locate("app/src/main/assets/labels.txt").readText())
+            ChiliLeafClassifier.parseLabels(locate("../ml-contract/labels.txt").readText())
         ).toSet()
 
         val lines = locate("../ml/results/prediction_errors.csv").readLines()
