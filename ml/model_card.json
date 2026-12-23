@@ -1,0 +1,1271 @@
+{
+  "schema_version": "1.0.0",
+  "model_card_version": "1.0.0",
+  "model_name": "chilileaf_mobilenetv2_float32",
+  "model_version": "1.0.0",
+  "task": "image_classification",
+  "modality": "image",
+  "test_digest": "e9f043219ac2b1db64ce6c1e1cebd132821f93e7004e539ca07a84ea4f86d735",
+  "purpose": "Klasifikasi penyakit daun cabai (Capsicum annuum) secara offline di perangkat Android ke dalam 4 kelas kondisi daun (Anthracnose, Cercospora Leaf Spot, Fresh Leaf, Leaf Curl Disease) dengan zona abstain UNCERTAIN berbasis ambang confidence untuk membantu skrining awal kesehatan tanaman.",
+  "data_summary": {
+    "dataset_name": "Chili Leaf Disease Dataset Annotated Smartphone Images",
+    "dataset_version": "v2.0-stratified-group-kfold",
+    "total_samples": 1548,
+    "total_groups": 1443,
+    "split_strategy": "StratifiedGroupKFold (seed=42 test, seed=43 val) dengan pengelompokan burst kamera dan perceptual hash (pHash Hamming distance <= 6)",
+    "split_counts": {
+      "train": 1136,
+      "val": 207,
+      "test": 205
+    },
+    "zero_group_leakage_verified": true,
+    "zero_sha256_overlap_verified": true
+  },
+  "metrics_summary": {
+    "test_samples": 205,
+    "accuracy": 0.95122,
+    "macro_precision": 0.957832,
+    "macro_recall": 0.940056,
+    "macro_f1": 0.944418,
+    "weighted_f1": 0.950779,
+    "brier_score": 0.079707,
+    "ece": 0.040188,
+    "coverage": 0.912195,
+    "abstain_rate": 0.087805,
+    "selective_accuracy": 0.97861,
+    "selective_risk": 0.02139
+  },
+  "limitations": [
+    "Model hanya menganalisis gejala visual permukaan daun cabai tunggal pada spektrum cahaya tampak (RGB) dan bukan pengganti uji laboratorium patologi tanaman (PCR/mikroskopis).",
+    "Gejala bercak nekrotik awal Anthracnose dapat menyerupai bercak Cercospora Leaf Spot sehingga recall Anthracnose (0.794872) lebih rendah dibanding tiga kelas lainnya.",
+    "Model dilatih pada foto ponsel pintar daun cabai dengan latar belakang terkontrol/kebun; foto dari jarak terlalu jauh (seluruh kanopi), kabur parah, atau pencahayaan ekstrem berisiko menurunkan akurasi.",
+    "Defisiensi nutrisi makro/mikro, fitotoksisitas pestisida, atau penyakit cabai di luar 4 kelas kontrak (misal embun tepung atau layu bakteri) tidak termasuk dalam ruang label model.",
+    "Keputusan pengendalian kimiawi (fungisida/insektisida) tetap wajib dikonfirmasi melalui inspeksi langsung di lapangan atau penyuluh pertanian setempat."
+  ],
+  "owner": {
+    "organization": "Central-Saga",
+    "team": "Central-Saga Android ML Team",
+    "maintainer": "Kadeknanda05-dev",
+    "repository": "https://github.com/Central-Saga/Deny-Project4-ML-ChiliLeafDiseaseClassification",
+    "issue_tracker": "https://github.com/Central-Saga/Deny-Project4-ML-ChiliLeafDiseaseClassification/issues",
+    "license": "MIT"
+  },
+  "summary": {
+    "purpose": "Klasifikasi penyakit daun cabai (Capsicum annuum) secara offline di perangkat Android ke dalam 4 kelas kondisi daun (Anthracnose, Cercospora Leaf Spot, Fresh Leaf, Leaf Curl Disease) dengan zona abstain UNCERTAIN berbasis ambang confidence untuk membantu skrining awal kesehatan tanaman.",
+    "data": {
+      "dataset_name": "Chili Leaf Disease Dataset Annotated Smartphone Images",
+      "dataset_version": "v2.0-stratified-group-kfold",
+      "total_samples": 1548,
+      "total_groups": 1443,
+      "split_strategy": "StratifiedGroupKFold (seed=42 test, seed=43 val) dengan pengelompokan burst kamera dan perceptual hash (pHash Hamming distance <= 6)",
+      "split_counts": {
+        "train": 1136,
+        "val": 207,
+        "test": 205
+      },
+      "zero_group_leakage_verified": true,
+      "zero_sha256_overlap_verified": true
+    },
+    "metrics": {
+      "contract_test_split": {
+        "test_samples": 205,
+        "accuracy": 0.95122,
+        "macro_precision": 0.957832,
+        "macro_recall": 0.940056,
+        "macro_f1": 0.944418,
+        "weighted_f1": 0.950779,
+        "brier_score": 0.079707,
+        "ece": 0.040188,
+        "coverage": 0.912195,
+        "abstain_rate": 0.087805,
+        "selective_accuracy": 0.97861,
+        "selective_risk": 0.02139
+      },
+      "notebook_checkpoint_reference": {
+        "test_samples": 205,
+        "accuracy": 0.9415,
+        "macro_f1": 0.9322,
+        "weighted_f1": 0.9401
+      }
+    },
+    "limitations": [
+      "Model hanya menganalisis gejala visual permukaan daun cabai tunggal pada spektrum cahaya tampak (RGB) dan bukan pengganti uji laboratorium patologi tanaman (PCR/mikroskopis).",
+      "Gejala bercak nekrotik awal Anthracnose dapat menyerupai bercak Cercospora Leaf Spot sehingga recall Anthracnose (0.794872) lebih rendah dibanding tiga kelas lainnya.",
+      "Model dilatih pada foto ponsel pintar daun cabai dengan latar belakang terkontrol/kebun; foto dari jarak terlalu jauh (seluruh kanopi), kabur parah, atau pencahayaan ekstrem berisiko menurunkan akurasi.",
+      "Defisiensi nutrisi makro/mikro, fitotoksisitas pestisida, atau penyakit cabai di luar 4 kelas kontrak (misal embun tepung atau layu bakteri) tidak termasuk dalam ruang label model.",
+      "Keputusan pengendalian kimiawi (fungisida/insektisida) tetap wajib dikonfirmasi melalui inspeksi langsung di lapangan atau penyuluh pertanian setempat."
+    ],
+    "owner": {
+      "organization": "Central-Saga",
+      "team": "Central-Saga Android ML Team",
+      "maintainer": "Kadeknanda05-dev",
+      "repository": "https://github.com/Central-Saga/Deny-Project4-ML-ChiliLeafDiseaseClassification",
+      "issue_tracker": "https://github.com/Central-Saga/Deny-Project4-ML-ChiliLeafDiseaseClassification/issues",
+      "license": "MIT"
+    }
+  },
+  "intended_use": {
+    "users": "Petani cabai, penyuluh pertanian lapangan (PPL), mahasiswa agronomi, dan pengguna aplikasi Android ChiliLeaf AI yang membutuhkan identifikasi awal kondisi daun cabai secara offline di kebun.",
+    "target_users": [
+      "Petani budidaya cabai (Capsicum annuum) di lahan terbuka maupun greenhouse",
+      "Petugas Penyuluh Pertanian Lapangan (PPL) dan teknisi proteksi tanaman",
+      "Mahasiswa serta peneliti agronomi/fitopatologi pengguna aplikasi ChiliLeaf AI"
+    ],
+    "decision": "Mendukung keputusan skrining awal di lapangan untuk membedakan daun sehat (Fresh Leaf) dari tiga gejala penyakit utama (Anthracnose, Cercospora Leaf Spot, Leaf Curl Disease) atau menunda vonis (UNCERTAIN) guna memandu inspeksi lanjutan dan sanitasi dini; bukan pengganti diagnosis laboratorium.",
+    "supported_decisions": [
+      "Skrining visual cepat kondisi daun cabai secara mandiri tanpa koneksi internet",
+      "Prioritas pemantauan dan sanitasi awal daun bergejala bercak jamur atau keriting daun",
+      "Penentuan kapan foto perlu diambil ulang atau dikonsultasikan ke penyuluh saat skor berada di zona UNCERTAIN (< 0.70)"
+    ],
+    "input": "Satu citra digital daun cabai berwarna (RGB, JPEG/PNG/WebP dari kamera atau galeri Android) yang dikoreksi orientasi EXIF dan di-letterbox ke tensor float32 [1, 224, 224, 3] (NHWC, rentang piksel [0.0, 255.0]).",
+    "input_specification": {
+      "modality": "image",
+      "color_space": "RGB",
+      "layout": "NHWC",
+      "input_size": [
+        224,
+        224
+      ],
+      "tensor_shape": [
+        1,
+        224,
+        224,
+        3
+      ],
+      "dtype": "float32",
+      "pixel_range": [
+        0.0,
+        255.0
+      ]
+    },
+    "output": "Vektor probabilitas softmax 4 kelas float32 (shape [1, 4]) sesuai urutan ml-contract/labels.txt beserta label prediksi puncak, nilai confidence [0.0, 1.0], keputusan abstain UNCERTAIN bila confidence < 0.70, dan panduan perawatan awal.",
+    "output_specification": {
+      "tensor_name": "StatefulPartitionedCall_1:0",
+      "tensor_shape": [
+        1,
+        4
+      ],
+      "dtype": "float32",
+      "semantics": "probabilities",
+      "classes": [
+        "Anthracnose",
+        "Cercospora Leaf Spot",
+        "Fresh Leaf",
+        "Leaf Curl Disease"
+      ],
+      "uncertain_label": "UNCERTAIN",
+      "confidence_threshold": 0.7
+    },
+    "deployment_context": "Inferensi 100% offline on-device pada aplikasi Android (minSdk 26) menggunakan runtime LiteRT CPU/XNNPACK tanpa pengiriman gambar ke server eksternal."
+  },
+  "labels": [
+    {
+      "id": 0,
+      "name": "Anthracnose",
+      "display_name": "Anthracnose (Antraknosa Cabai)",
+      "definition": "Infeksi jamur patogen Colletotrichum spp. yang menimbulkan lesi nekrotik cekung berwarna cokelat tua hingga kehitaman pada jaringan daun cabai dan berpotensi menyebar ke batang serta buah.",
+      "visual_indicators": [
+        "Bercak nekrotik tidak beraturan berwarna cokelat gelap hingga hitam dengan tepi tegas.",
+        "Jaringan tengah lesi mengering, menipis, atau tampak berpola konsentris gelap pada infeksi lanjut."
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Cercospora Leaf Spot",
+      "display_name": "Cercospora Leaf Spot (Bercak Daun Serkospora / Frog-Eye)",
+      "definition": "Infeksi jamur Cercospora capsici yang ditandai bercak sirkuler menyerupai mata katak (frog-eye) dengan bagian pusat pucat keabu-abuan dan cincin tepi cokelat tua.",
+      "visual_indicators": [
+        "Bercak bulat kecil hingga sedang dengan pusat abu-abu pucat/keputihan dan tepi cokelat gelap.",
+        "Klorosis (penguningan) di sekitar bercak pada daun tua yang memicu kerontokan daun dini."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Fresh Leaf",
+      "display_name": "Fresh Leaf (Daun Cabai Sehat)",
+      "definition": "Daun cabai sehat dengan lamina utuh, pigmen klorofil hijau merata, permukaan rata tanpa pengeritingan, serta bebas bercak nekrotik maupun lesi patogen.",
+      "visual_indicators": [
+        "Warna hijau segar merata dari pangkal hingga ujung helai daun.",
+        "Tepi daun rata/halus, tulang daun normal, tanpa bercak jamur atau deformasi keriting."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Leaf Curl Disease",
+      "display_name": "Leaf Curl Disease (Penyakit Daun Keriting)",
+      "definition": "Deformasi morfologi helai daun cabai berupa pengeritingan, penggulungan ke atas/bawah, penebalan tulang daun, dan mosaik kekuningan yang umumnya berasosiasi dengan kompleks Begomovirus (vektor kutu kebul Bemisia tabaci) atau serangan thrips/tungau.",
+      "visual_indicators": [
+        "Helai daun menggulung, mengerut, mengkerut kaku (cupping/curling), dan ukuran daun mengecil.",
+        "Permukaan daun bergelombang tidak rata disertai klorosis interveinal atau mosaik pucat."
+      ]
+    }
+  ],
+  "label_taxonomy": [
+    {
+      "id": 0,
+      "name": "Anthracnose",
+      "display_name": "Anthracnose (Antraknosa Cabai)",
+      "definition": "Infeksi jamur patogen Colletotrichum spp. yang menimbulkan lesi nekrotik cekung berwarna cokelat tua hingga kehitaman pada jaringan daun cabai dan berpotensi menyebar ke batang serta buah.",
+      "visual_indicators": [
+        "Bercak nekrotik tidak beraturan berwarna cokelat gelap hingga hitam dengan tepi tegas.",
+        "Jaringan tengah lesi mengering, menipis, atau tampak berpola konsentris gelap pada infeksi lanjut."
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Cercospora Leaf Spot",
+      "display_name": "Cercospora Leaf Spot (Bercak Daun Serkospora / Frog-Eye)",
+      "definition": "Infeksi jamur Cercospora capsici yang ditandai bercak sirkuler menyerupai mata katak (frog-eye) dengan bagian pusat pucat keabu-abuan dan cincin tepi cokelat tua.",
+      "visual_indicators": [
+        "Bercak bulat kecil hingga sedang dengan pusat abu-abu pucat/keputihan dan tepi cokelat gelap.",
+        "Klorosis (penguningan) di sekitar bercak pada daun tua yang memicu kerontokan daun dini."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Fresh Leaf",
+      "display_name": "Fresh Leaf (Daun Cabai Sehat)",
+      "definition": "Daun cabai sehat dengan lamina utuh, pigmen klorofil hijau merata, permukaan rata tanpa pengeritingan, serta bebas bercak nekrotik maupun lesi patogen.",
+      "visual_indicators": [
+        "Warna hijau segar merata dari pangkal hingga ujung helai daun.",
+        "Tepi daun rata/halus, tulang daun normal, tanpa bercak jamur atau deformasi keriting."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Leaf Curl Disease",
+      "display_name": "Leaf Curl Disease (Penyakit Daun Keriting)",
+      "definition": "Deformasi morfologi helai daun cabai berupa pengeritingan, penggulungan ke atas/bawah, penebalan tulang daun, dan mosaik kekuningan yang umumnya berasosiasi dengan kompleks Begomovirus (vektor kutu kebul Bemisia tabaci) atau serangan thrips/tungau.",
+      "visual_indicators": [
+        "Helai daun menggulung, mengerut, mengkerut kaku (cupping/curling), dan ukuran daun mengecil.",
+        "Permukaan daun bergelombang tidak rata disertai klorosis interveinal atau mosaik pucat."
+      ]
+    }
+  ],
+  "error_impact": [
+    {
+      "error_type": "False Negative pada penyakit menular (Anthracnose / Cercospora Leaf Spot / Leaf Curl Disease diprediksi sebagai Fresh Leaf)",
+      "actual_class": "Anthracnose",
+      "true_label": "Anthracnose",
+      "predicted_class": "Fresh Leaf",
+      "predicted_label": "Fresh Leaf",
+      "priority": "P0 / Critical",
+      "priority_rank": 1,
+      "impact": "Tanaman terinfeksi patogen jamur atau virus dianggap sehat sehingga isolasi/sanitasi terlambat dan inokulum menyebar ke tanaman cabai sehat di sekitarnya maupun menyerang buah panen.",
+      "agronomic_impact": "Kehilangan hasil panen tinggi akibat keterlambatan sanitasi daun bergejala awal sebelum spora Colletotrichum atau vektor Bemisia tabaci menyebar ke satu petak lahan.",
+      "mitigation": "Menerapkan ambang abstain confidence_threshold=0.70 (prediksi ragu ditandai UNCERTAIN; pada test set kesalahan Anthracnose->Fresh Leaf berkeyakinan rendah disaring), disertai anjuran pemeriksaan berkala 3-5 hari."
+    },
+    {
+      "error_type": "Misclassification antar-penyakit jamur (Anthracnose diprediksi sebagai Cercospora Leaf Spot)",
+      "actual_class": "Anthracnose",
+      "true_label": "Anthracnose",
+      "predicted_class": "Cercospora Leaf Spot",
+      "predicted_label": "Cercospora Leaf Spot",
+      "priority": "P1 / High",
+      "priority_rank": 2,
+      "impact": "Kedua kelas sama-sama infeksi jamur daun, namun Anthracnose juga berisiko tinggi menyerang buah cabai sehingga pemantauan buah bisa terlewat bila dianggap sekadar bercak daun Cercospora.",
+      "agronomic_impact": "Sanitasi daun tetap dilakukan, tetapi petani perlu diingatkan memeriksa gejala busuk buah antraknosa sebelum menentukan rotasi fungisida spesifik.",
+      "mitigation": "Panduan penanganan di aplikasi selalu menginstruksikan pemeriksaan silang pada batang dan buah cabai serta memangkas jaringan bergejala berat."
+    },
+    {
+      "error_type": "Misclassification lintas kelompok patogen (Leaf Curl Disease virus/vektor vs Cercospora Leaf Spot jamur)",
+      "actual_class": "Leaf Curl Disease",
+      "true_label": "Leaf Curl Disease",
+      "predicted_class": "Cercospora Leaf Spot",
+      "predicted_label": "Cercospora Leaf Spot",
+      "priority": "P1 / High",
+      "priority_rank": 3,
+      "impact": "Salah sasaran tindakan perawatan awal: penyakit keriting membutuhkan pengendalian vektor serangga pengisap (kutu kebul/thrips), sedangkan bercak daun berfokus pada kelembapan dan sanitasi jamur.",
+      "agronomic_impact": "Pengendalian vektor serangga di balik daun berpotensi tertunda apabila gejala keriting disalahartikan sebagai bercak jamur.",
+      "mitigation": "Ambang confidence 0.70 menyaring kasus borderline (sampel salah Leaf Curl->Cercospora pada skor ~0.51 otomatis masuk zona UNCERTAIN pada selective prediction)."
+    },
+    {
+      "error_type": "False Positive pada daun sehat (Fresh Leaf diprediksi sebagai penyakit daun)",
+      "actual_class": "Fresh Leaf",
+      "true_label": "Fresh Leaf",
+      "predicted_class": "Cercospora Leaf Spot",
+      "predicted_label": "Cercospora Leaf Spot",
+      "priority": "P2 / Medium",
+      "priority_rank": 4,
+      "impact": "Daun sehat dengan bayangan tajam atau kotoran tanah dikira berpenyakit, berisiko memicu pemangkasan daun sehat atau aplikasi pestisida yang tidak perlu.",
+      "agronomic_impact": "Pemborosan biaya perawatan dan potensi tekanan lingkungan bila petani langsung menyemprot tanpa verifikasi visual ulang.",
+      "mitigation": "Rekomendasi aplikasi memprioritaskan langkah agronomis non-kimiawi (pemeriksaan langsung permukaan daun & pencahayaan ulang) dan menyaring skor < 0.70 ke UNCERTAIN."
+    }
+  ],
+  "out_of_scope": {
+    "categories": [
+      "non_chili_plant_leaves",
+      "non_leaf_chili_organs",
+      "human_animals_or_everyday_objects",
+      "screenshots_documents_or_synthetic_graphics",
+      "severely_degraded_blurry_or_dark_photos",
+      "unmodeled_chili_disorders"
+    ],
+    "out_of_scope_examples": [
+      {
+        "category": "non_chili_plant_leaves",
+        "example": "Foto daun tomat, terung, kentang, padi, jagung, atau gulma kebun.",
+        "expected_behavior": "Di luar distribusi latih; model tidak memiliki kelas tanaman non-cabai sehingga pengguna diarahkan hanya memindai daun cabai (Capsicum spp.) dan memanfaatkan status UNCERTAIN bila confidence < 0.70."
+      },
+      {
+        "category": "non_leaf_chili_organs",
+        "example": "Foto buah cabai merah/hijau saja, batang kayu, akar, bunga, atau tanah bedengan tanpa helai daun.",
+        "expected_behavior": "Di luar spesifikasi input; panduan UI menginstruksikan pemotretan satu helai daun cabai secara fokus sebelum menjalankan analisis."
+      },
+      {
+        "category": "human_animals_or_everyday_objects",
+        "example": "Foto wajah/tangan manusia, hewan peliharaan, alat pertanian, kemasan pupuk, atau perabot dalam ruangan.",
+        "expected_behavior": "Input non-botani sepenuhnya di luar cakupan semantik 4 kelas softmax; hasil klasifikasi tidak valid secara agronomis dan tidak boleh dijadikan dasar keputusan."
+      },
+      {
+        "category": "screenshots_documents_or_synthetic_graphics",
+        "example": "Tangkapan layar aplikasi chatting/media sosial, halaman teks PDF, diagram tabel, atau gambar kartun.",
+        "expected_behavior": "Artefak kompresi teks/UI bukan citra kamera daun alami; pengguna wajib memakai foto asli daun cabai dari kamera atau galeri."
+      },
+      {
+        "category": "severely_degraded_blurry_or_dark_photos",
+        "example": "Foto sangat gelap pada malam hari tanpa cahaya, overexposed putih pekat, atau motion blur berat sehingga tekstur bercak daun hilang.",
+        "expected_behavior": "Fitur tekstur lesi tidak teramati; sistem mengarahkan pengambilan ulang foto dengan pencahayaan merata dan fokus tajam bila skor jatuh ke zona UNCERTAIN (< 0.70)."
+      },
+      {
+        "category": "unmodeled_chili_disorders",
+        "example": "Daun cabai dengan gejala embun tepung (powdery mildew), layu bakteri Ralstonia, kekurangan magnesium/nitrogen murni, atau luka bakar kimia pestisida.",
+        "expected_behavior": "Kondisi patologi di luar 4 kelas kontrak; pengguna dianjurkan berkonsultasi dengan penyuluh pertanian apabila gejala lapangan tidak cocok dengan deskripsi panduan aplikasi."
+      }
+    ],
+    "handling_strategy": "Validasi integritas file sebelum decode, penerapan ambang abstain confidence_threshold=0.70 menuju status UNCERTAIN, serta edukasi visual 4 kelas referensi dan penafian diagnostik pada antarmuka aplikasi."
+  },
+  "primary_metric": "macro_f1",
+  "thresholds": {
+    "min_accuracy": 0.85,
+    "min_macro_f1": 0.85,
+    "min_weighted_f1": 0.85,
+    "min_per_class_f1": 0.8,
+    "max_brier_score": 0.2,
+    "min_coverage": 0.8,
+    "max_abstain_rate": 0.2,
+    "max_selective_risk": 0.05,
+    "min_margin_over_majority_f1": 0.4
+  },
+  "metrics_targets": {
+    "primary_metric": "macro_f1",
+    "secondary_metrics": [
+      "accuracy",
+      "weighted_f1",
+      "per_class_f1",
+      "brier_score",
+      "ece",
+      "selective_risk",
+      "coverage"
+    ],
+    "locked_before_test_evaluation": true,
+    "rationale": "Macro F1 ditetapkan sebagai metrik primer sebelum evaluasi test karena distribusi keempat kelas penyakit daun cabai tidak seragam sempurna (39 hingga 62 sampel di test split) dan setiap kelas penyakit memiliki konsekuensi agronomis penting.",
+    "pre_registered_thresholds": {
+      "min_accuracy": 0.85,
+      "min_macro_f1": 0.85,
+      "min_weighted_f1": 0.85,
+      "min_per_class_f1": 0.8,
+      "max_brier_score": 0.2,
+      "min_coverage": 0.8,
+      "max_abstain_rate": 0.2,
+      "max_selective_risk": 0.05,
+      "min_margin_over_majority_f1": 0.4
+    },
+    "observed_test_results": {
+      "accuracy": 0.95122,
+      "macro_f1": 0.944418,
+      "weighted_f1": 0.950779,
+      "min_per_class_f1": 0.885714,
+      "brier_score": 0.079707,
+      "coverage": 0.912195,
+      "abstain_rate": 0.087805,
+      "selective_risk": 0.02139,
+      "all_thresholds_passed": true
+    }
+  },
+  "baseline": {
+    "name": "majority_class",
+    "description": "Dummy baseline yang selalu memprediksi kelas mayoritas pada split yang sama (Fresh Leaf, 62 dari 205 sampel test).",
+    "same_split_verified": true,
+    "split_files": {
+      "train": "data/splits/train.csv",
+      "val": "data/splits/val.csv",
+      "test": "data/splits/test.csv"
+    },
+    "test_digest": "e9f043219ac2b1db64ce6c1e1cebd132821f93e7004e539ca07a84ea4f86d735",
+    "majority_predicted_class": "Fresh Leaf",
+    "baseline_accuracy": 0.302439,
+    "baseline_macro_f1": 0.116105,
+    "uniform_random_accuracy": 0.25,
+    "uniform_random_macro_f1": 0.25,
+    "model_accuracy": 0.95122,
+    "model_macro_f1": 0.944418,
+    "accuracy_gain_over_majority": 0.648781,
+    "macro_f1_gain_over_majority": 0.828313
+  },
+  "baselines": {
+    "same_split": true,
+    "split_path": "data/splits/test.csv",
+    "test_digest": "e9f043219ac2b1db64ce6c1e1cebd132821f93e7004e539ca07a84ea4f86d735",
+    "contract_test_split": {
+      "selected_model": {
+        "name": "chilileaf_mobilenetv2_float32 (LiteRT TFLite FP32)",
+        "accuracy": 0.95122,
+        "macro_f1": 0.944418
+      },
+      "comparators": [
+        {
+          "name": "majority_class",
+          "description": "Selalu memprediksi kelas mayoritas Fresh Leaf pada data/splits/test.csv yang sama.",
+          "accuracy": 0.302439,
+          "macro_f1": 0.116105,
+          "margin_macro_f1_selected_minus_baseline": 0.828313
+        },
+        {
+          "name": "uniform_random",
+          "description": "Baseline peluang seragam 4 kelas (1/4) pada split evaluasi yang sama.",
+          "accuracy": 0.25,
+          "macro_f1": 0.25,
+          "margin_macro_f1_selected_minus_baseline": 0.694418
+        }
+      ]
+    }
+  },
+  "preprocessing": {
+    "preprocessing_version": "1.0.0",
+    "modality": "image",
+    "config_path": "ml-contract/normalization.json",
+    "normalization_sha256": "267d116b38e4792f1cd2a61cc710ff38e56e589331ea7bb70c74c1c85e81e26b",
+    "color_space": "RGB",
+    "layout": "NHWC",
+    "input_size": [
+      224,
+      224
+    ],
+    "channels": 3,
+    "dtype": "float32",
+    "shape": [
+      1,
+      224,
+      224,
+      3
+    ],
+    "resize_method": "bilinear",
+    "crop_policy": "letterbox_pad_white",
+    "pad_color": [
+      255,
+      255,
+      255
+    ],
+    "normalization": {
+      "mean": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "std": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale": 1.0,
+      "pixel_range": [
+        0.0,
+        255.0
+      ],
+      "formula": "(pixel_rgb_float32 * scale - mean) / std",
+      "in_graph_rescaling": {
+        "enabled": true,
+        "layer_name": "rescaling",
+        "scale": 0.0078431,
+        "offset": -1.0,
+        "effective_mean": [
+          127.5,
+          127.5,
+          127.5
+        ],
+        "effective_std": [
+          127.5,
+          127.5,
+          127.5
+        ],
+        "output_range": [
+          -1.0,
+          1.0
+        ]
+      }
+    },
+    "output_tensors": [
+      {
+        "name": "serving_default_input_layer_1:0",
+        "dtype": "float32",
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "layout": "NHWC"
+      }
+    ],
+    "order": [
+      "exif_transpose",
+      "decode_rgb",
+      "letterbox_pad_224_white",
+      "to_float32",
+      "normalize_mean_std"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "name": "exif_transpose",
+        "input_type": "encoded_image_bytes (JPEG/PNG/WebP)",
+        "output_type": "PIL.Image / android.graphics.Bitmap (upright orientation)",
+        "parameters": {
+          "exif_tag": "TAG_ORIENTATION (1..8)",
+          "fallback_when_missing_exif": "ORIENTATION_NORMAL (1)"
+        }
+      },
+      {
+        "order": 2,
+        "name": "decode_rgb",
+        "input_type": "upright_image",
+        "output_type": "uint8 RGB image [H_src, W_src, 3]",
+        "parameters": {
+          "color_space": "RGB",
+          "channels": 3,
+          "alpha_handling": "strip_or_composite_to_3_channel_rgb"
+        }
+      },
+      {
+        "order": 3,
+        "name": "letterbox_pad_224_white",
+        "input_type": "uint8 RGB image [H_src, W_src, 3]",
+        "output_type": "uint8 RGB image [224, 224, 3]",
+        "parameters": {
+          "input_size": [
+            224,
+            224
+          ],
+          "resize_method": "bilinear",
+          "crop_policy": "letterbox_pad_white",
+          "preserve_aspect_ratio": true,
+          "scale_formula": "min(224 / W_src, 224 / H_src)",
+          "pad_color": [
+            255,
+            255,
+            255
+          ]
+        }
+      },
+      {
+        "order": 4,
+        "name": "to_float32",
+        "input_type": "uint8 RGB image [224, 224, 3]",
+        "output_type": "float32 tensor [1, 224, 224, 3] (NHWC)",
+        "parameters": {
+          "dtype": "float32",
+          "layout": "NHWC",
+          "pixel_range": [
+            0.0,
+            255.0
+          ]
+        }
+      },
+      {
+        "order": 5,
+        "name": "normalize_mean_std",
+        "input_type": "float32 tensor [1, 224, 224, 3]",
+        "output_type": "float32 tensor [1, 224, 224, 3]",
+        "parameters": {
+          "formula": "(pixel_rgb_float32 * scale - mean) / std",
+          "scale": 1.0,
+          "mean": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "std": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "in_graph_rescaling": {
+            "enabled": true,
+            "layer_name": "rescaling",
+            "scale": 0.0078431,
+            "offset": -1.0,
+            "effective_mean": [
+              127.5,
+              127.5,
+              127.5
+            ],
+            "effective_std": [
+              127.5,
+              127.5,
+              127.5
+            ],
+            "output_range": [
+              -1.0,
+              1.0
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "input_handling_rules": {
+    "camera_capture_jpeg": "Foto kamera disimpan ke file sementara FileProvider, dibaca sekali ke byte array, dikoreksi rotasi sensor EXIF (90/180/270 derajat), di-downsample aman dengan inSampleSize pangkat dua hingga dimensi <= 1024 px sebelum letterbox 224x224.",
+    "gallery_picker_images": "Mendukung berkas gambar JPEG, PNG, dan WebP melalui ContentResolver; kanal RGB diekstrak ke ARGB_8888 / RGB 3-kanal tanpa mutasi berkas asli pengguna.",
+    "non_square_aspect_ratio": "Rasio portrait maupun landscape dipertahankan tanpa distorsi regangan (tanpa center-crop yang memotong ujung daun) menggunakan letterbox_pad_white ke kanvas 224x224 berlatar putih RGB(255, 255, 255).",
+    "exif_orientation_metadata": "Tag EXIF Orientation dibaca via ExifInterface / ImageOps.exif_transpose; bila metadata EXIF tidak ada atau kosong (mis. PNG/WebP), orientasi otomatis diperlakukan sebagai ORIENTATION_NORMAL tanpa melempar error.",
+    "high_resolution_photos": "Foto kamera beresolusi tinggi (mis. 4000x3000 px / 12 MP) terlebih dahulu di-decode dengan inJustDecodeBounds dan inSampleSize agar konsumsi memori heap terjaga rendah dan bebas OutOfMemoryError.",
+    "low_resolution_or_tiny_images": "Gambar valid berdimensi kecil (>= 1x1 px) diperbesar proporsional dengan interpolasi bilinear ke 224x224, namun UI menganjurkan foto daun fokus dengan resolusi memadai agar tekstur bercak terlihat jelas.",
+    "extreme_lighting_or_blur": "Gambar gelap, silau berlebih, atau buram tetap diproses tanpa crash; prediksi dengan probabilitas maksimum < 0.70 dikategorikan ke zona abstain UNCERTAIN dengan instruksi pemotretan ulang.",
+    "corrupted_empty_or_unsupported_files": "Berkas 0 byte, korup, gagal decode (outWidth <= 0 atau BitmapFactory mengembalikan null), atau pembatalan picker ditolak secara aman sebelum inferensi LiteRT dan menampilkan pesan kesalahan yang ramah pengguna tanpa stack trace.",
+    "out_of_domain_non_leaf_images": "Model klasifikasi tertutup 4 kelas tidak mendeteksi objek umum secara terpisah; aplikasi menampilkan catatan batas prediksi AI di layar hasil serta memfilter prediksi ragu melalui kebijakan abstain."
+  },
+  "input_rules": {
+    "camera_capture_jpeg": "Foto kamera disimpan ke file sementara FileProvider, dibaca sekali ke byte array, dikoreksi rotasi sensor EXIF (90/180/270 derajat), di-downsample aman dengan inSampleSize pangkat dua hingga dimensi <= 1024 px sebelum letterbox 224x224.",
+    "gallery_picker_images": "Mendukung berkas gambar JPEG, PNG, dan WebP melalui ContentResolver; kanal RGB diekstrak ke ARGB_8888 / RGB 3-kanal tanpa mutasi berkas asli pengguna.",
+    "non_square_aspect_ratio": "Rasio portrait maupun landscape dipertahankan tanpa distorsi regangan (tanpa center-crop yang memotong ujung daun) menggunakan letterbox_pad_white ke kanvas 224x224 berlatar putih RGB(255, 255, 255).",
+    "exif_orientation_metadata": "Tag EXIF Orientation dibaca via ExifInterface / ImageOps.exif_transpose; bila metadata EXIF tidak ada atau kosong (mis. PNG/WebP), orientasi otomatis diperlakukan sebagai ORIENTATION_NORMAL tanpa melempar error.",
+    "high_resolution_photos": "Foto kamera beresolusi tinggi (mis. 4000x3000 px / 12 MP) terlebih dahulu di-decode dengan inJustDecodeBounds dan inSampleSize agar konsumsi memori heap terjaga rendah dan bebas OutOfMemoryError.",
+    "low_resolution_or_tiny_images": "Gambar valid berdimensi kecil (>= 1x1 px) diperbesar proporsional dengan interpolasi bilinear ke 224x224, namun UI menganjurkan foto daun fokus dengan resolusi memadai agar tekstur bercak terlihat jelas.",
+    "extreme_lighting_or_blur": "Gambar gelap, silau berlebih, atau buram tetap diproses tanpa crash; prediksi dengan probabilitas maksimum < 0.70 dikategorikan ke zona abstain UNCERTAIN dengan instruksi pemotretan ulang.",
+    "corrupted_empty_or_unsupported_files": "Berkas 0 byte, korup, gagal decode (outWidth <= 0 atau BitmapFactory mengembalikan null), atau pembatalan picker ditolak secara aman sebelum inferensi LiteRT dan menampilkan pesan kesalahan yang ramah pengguna tanpa stack trace.",
+    "out_of_domain_non_leaf_images": "Model klasifikasi tertutup 4 kelas tidak mendeteksi objek umum secara terpisah; aplikasi menampilkan catatan batas prediksi AI di layar hasil serta memfilter prediksi ragu melalui kebijakan abstain."
+  },
+  "checkpoint_selection": {
+    "selection_split": "val",
+    "validation_split_path": "data/splits/val.csv",
+    "validation_samples": 207,
+    "test_split_used_for_selection": false,
+    "selection_criterion": "Minimum validation sparse_categorical_crossentropy loss (monitor='val_loss', mode='min') dengan EarlyStopping(patience=4, restore_best_weights=True) dan ModelCheckpoint(save_best_only=True) pada split validasi.",
+    "tie_breaker": "Apabila dua epoch menghasilkan val_loss setara, dipilih epoch dengan val_accuracy lebih tinggi dan indeks epoch lebih awal (konvergensi lebih stabil).",
+    "validation_protocol": "Seluruh pemilihan bobot terbaik dan penentuan ambang abstain (0.70) dilakukan menggunakan split validasi bebas kebocoran grup (207 sampel val), sedangkan split test (205 sampel) dikunci hanya untuk evaluasi akhir.",
+    "candidates_evaluated": [
+      {
+        "candidate": "MobileNetV2 (ImageNet frozen) + Dense(4) epoch awal pra-konvergensi",
+        "selection_metric": "val_loss",
+        "selected": false,
+        "notes": "Underfitting pada kelas Anthracnose sebelum bobot kepala klasifikasi konvergen."
+      },
+      {
+        "candidate": "MobileNetV2 (alpha=1.0, ImageNet frozen) + GlobalAveragePooling2D + Dropout(0.3) + Dense(4, softmax) best val_loss checkpoint",
+        "selection_metric": "val_loss",
+        "selected": true,
+        "notes": "Bobot val_loss terendah yang dipulihkan oleh EarlyStopping/ModelCheckpoint lalu diekspor ke FP32 TFLite."
+      }
+    ],
+    "selection_criteria": [
+      "Nilai val_loss (sparse_categorical_crossentropy) terendah pada 207 citra data/splits/val.csv.",
+      "Stabilitas generalisasi lintas 4 kelas tanpa kebocoran grup burst/pHash.",
+      "Ukuran artefak TFLite FP32 kompak (8,49 MB) untuk inferensi CPU on-device Android."
+    ],
+    "best_checkpoint_metrics": {
+      "reference_notebook_test_loss": 0.1676,
+      "reference_notebook_test_accuracy": 0.9415,
+      "contract_litert_test_accuracy": 0.95122,
+      "contract_litert_test_macro_f1": 0.944418
+    },
+    "selected_checkpoint": {
+      "model_version": "1.0.0",
+      "artifact_path": "ml-contract/model.tflite",
+      "model_sha256": "989f6ce8af959779c524ba7e85254e6de957d4145ad51ece341a3a3fdea47159"
+    }
+  },
+  "architecture": {
+    "model_family": "MobileNetV2 Transfer Learning Image Classifier (Inverted Residual & Linear Bottleneck CNN)",
+    "backbone": "tf.keras.applications.MobileNetV2 (alpha=1.0, input_shape=[224, 224, 3], include_top=False)",
+    "format": "tflite",
+    "quantization": "fp32",
+    "deterministic": true,
+    "parameter_count": 2263108,
+    "trainable_parameter_count": 5124,
+    "non_trainable_parameter_count": 2257984,
+    "tflite_fused_float32_elements": 2211942,
+    "tflite_constant_float32_tensors": 108,
+    "total_tflite_graph_tensors": 177,
+    "model_size_bytes": 8906396,
+    "model_sha256": "989f6ce8af959779c524ba7e85254e6de957d4145ad51ece341a3a3fdea47159",
+    "blocks": [
+      {
+        "order": 1,
+        "name": "input_layer",
+        "op_type": "InputLayer",
+        "input_shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "output_shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "parameters": 0,
+        "description": "Input tensor citra RGB float32 NHWC dalam rentang piksel [0.0, 255.0]."
+      },
+      {
+        "order": 2,
+        "name": "rescaling",
+        "op_type": "Rescaling",
+        "input_shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "output_shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "parameters": 0,
+        "description": "Transformasi linear in-graph (pixel * 1/127.5 - 1.0) memetakan [0.0, 255.0] ke [-1.0, 1.0] sesuai ekspektasi backbone MobileNetV2."
+      },
+      {
+        "order": 3,
+        "name": "mobilenetv2_1.00_224",
+        "op_type": "MobileNetV2Backbone",
+        "input_shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "output_shape": [
+          1,
+          7,
+          7,
+          1280
+        ],
+        "parameters": 2257984,
+        "description": "16 blok Inverted Residual dengan Depthwise Separable Convolution & BatchNorm terfusi (alpha=1.0, frozen pretrained ImageNet)."
+      },
+      {
+        "order": 4,
+        "name": "global_average_pooling2d",
+        "op_type": "GlobalAveragePooling2D",
+        "input_shape": [
+          1,
+          7,
+          7,
+          1280
+        ],
+        "output_shape": [
+          1,
+          1280
+        ],
+        "parameters": 0,
+        "description": "Perataan spasial peta fitur 7x7x1280 menjadi vektor representasi 1280 dimensi."
+      },
+      {
+        "order": 5,
+        "name": "dropout",
+        "op_type": "Dropout",
+        "input_shape": [
+          1,
+          1280
+        ],
+        "output_shape": [
+          1,
+          1280
+        ],
+        "parameters": 0,
+        "description": "Regularisasi Dropout(rate=0.3) yang aktif hanya saat training dan menjadi identitas deterministik saat inferensi TFLite."
+      },
+      {
+        "order": 6,
+        "name": "dense_softmax_head",
+        "op_type": "Dense+Softmax",
+        "input_shape": [
+          1,
+          1280
+        ],
+        "output_shape": [
+          1,
+          4
+        ],
+        "parameters": 5124,
+        "description": "Kepala klasifikasi linear 1280->4 (5.120 bobot kernel + 4 bias = 5.124 parameter) diikuti aktivasi Softmax menghasilkan distribusi probabilitas 4 kelas."
+      }
+    ],
+    "input_tensor": {
+      "name": "serving_default_input_layer_1:0",
+      "index": 0,
+      "dtype": "float32",
+      "shape": [
+        1,
+        224,
+        224,
+        3
+      ],
+      "shape_signature": [
+        -1,
+        224,
+        224,
+        3
+      ],
+      "layout": "NHWC",
+      "color_space": "RGB",
+      "pixel_range": [
+        0.0,
+        255.0
+      ],
+      "description": "RGB float32 letterbox-padded 224x224 image tensor in [0, 255] (rescaled to [-1, 1] inside graph)"
+    },
+    "output_tensor": {
+      "name": "StatefulPartitionedCall_1:0",
+      "index": 176,
+      "dtype": "float32",
+      "shape": [
+        1,
+        4
+      ],
+      "shape_signature": [
+        -1,
+        4
+      ],
+      "layout": "NC",
+      "semantics": "probabilities",
+      "activation": "softmax",
+      "num_classes": 4,
+      "class_order": "labels.txt",
+      "classes": [
+        "Anthracnose",
+        "Cercospora Leaf Spot",
+        "Fresh Leaf",
+        "Leaf Curl Disease"
+      ]
+    },
+    "inputs": [
+      {
+        "name": "serving_default_input_layer_1:0",
+        "index": 0,
+        "dtype": "float32",
+        "shape": [
+          1,
+          224,
+          224,
+          3
+        ],
+        "shape_signature": [
+          -1,
+          224,
+          224,
+          3
+        ],
+        "layout": "NHWC",
+        "color_space": "RGB",
+        "pixel_range": [
+          0.0,
+          255.0
+        ],
+        "description": "RGB float32 letterbox-padded 224x224 image tensor in [0, 255] (rescaled to [-1, 1] inside graph)"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "StatefulPartitionedCall_1:0",
+        "index": 176,
+        "dtype": "float32",
+        "shape": [
+          1,
+          4
+        ],
+        "shape_signature": [
+          -1,
+          4
+        ],
+        "layout": "NC",
+        "semantics": "probabilities",
+        "activation": "softmax",
+        "num_classes": 4,
+        "class_order": "labels.txt",
+        "classes": [
+          "Anthracnose",
+          "Cercospora Leaf Spot",
+          "Fresh Leaf",
+          "Leaf Curl Disease"
+        ]
+      }
+    ]
+  },
+  "pretrained_weights": {
+    "used": true,
+    "pretrained_weights_used": true,
+    "backbone": "MobileNetV2 (alpha=1.0, input_shape=(224, 224, 3), include_top=False)",
+    "source": "Keras Applications / TensorFlow Official ImageNet-1K Pretrained Weights (mobilenet_v2_weights_tf_dim_ordering_tf_kernels_1.0_224_no_top.h5)",
+    "version": "tensorflow==2.21.0 / keras==3.15.1 (imagenet_v2_no_top_1.0_224)",
+    "license": "Apache-2.0 (TensorFlow / Keras Applications Pretrained Weights License; kompatibel dengan lisensi repositori MIT)",
+    "fine_tuning_strategy": "Feature extraction transfer learning: seluruh 2.257.984 parameter backbone MobileNetV2 dibekukan (trainable=False, BatchNormalization dalam mode inferensi) dan kepala klasifikasi Dense(4, softmax) (5.124 parameter) dilatih pada 1.136 citra daun cabai."
+  },
+  "evaluation_protocol": {
+    "label_universe": [
+      "Anthracnose",
+      "Cercospora Leaf Spot",
+      "Fresh Leaf",
+      "Leaf Curl Disease"
+    ],
+    "label_ids": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "averaging": [
+      "macro",
+      "weighted",
+      "per_class"
+    ],
+    "primary_averaging": "macro",
+    "per_class_reporting": true,
+    "zero_division": 0,
+    "zero_division_handling": "zero_division=0 (apabila penyebut TP+FP atau TP+FN bernilai 0, metrik ditetapkan 0.0 secara deterministik tanpa NaN)",
+    "confusion_matrix_label_order": "ml-contract/labels.txt",
+    "confusion_matrix_order": [
+      "Anthracnose",
+      "Cercospora Leaf Spot",
+      "Fresh Leaf",
+      "Leaf Curl Disease"
+    ],
+    "observed_metrics": {
+      "accuracy": 0.95122,
+      "macro_precision": 0.957832,
+      "macro_recall": 0.940056,
+      "macro_f1": 0.944418,
+      "weighted_f1": 0.950779,
+      "brier_score": 0.079707,
+      "ece": 0.040188,
+      "per_class": {
+        "Anthracnose": {
+          "class_id": 0,
+          "precision": 1.0,
+          "recall": 0.794872,
+          "f1": 0.885714,
+          "support": 39
+        },
+        "Cercospora Leaf Spot": {
+          "class_id": 1,
+          "precision": 0.847458,
+          "recall": 1.0,
+          "f1": 0.917431,
+          "support": 50
+        },
+        "Fresh Leaf": {
+          "class_id": 2,
+          "precision": 0.983871,
+          "recall": 0.983871,
+          "f1": 0.983871,
+          "support": 62
+        },
+        "Leaf Curl Disease": {
+          "class_id": 3,
+          "precision": 1.0,
+          "recall": 0.981481,
+          "f1": 0.990654,
+          "support": 54
+        }
+      }
+    }
+  },
+  "critical_field_slices": {
+    "min_samples_per_slice": 25,
+    "min_samples_per_class": 35,
+    "observed_min_test_class_support": 39,
+    "slices": [
+      {
+        "slice_name": "field_lighting_variation",
+        "description": "Foto daun cabai pada pencahayaan matahari terik (bayangan keras/silau kutikula) maupun mendung/teduh di bawah tajuk tanaman.",
+        "min_samples": 30,
+        "monitored_metrics": [
+          "macro_f1",
+          "selective_risk",
+          "abstain_rate"
+        ]
+      },
+      {
+        "slice_name": "non_square_portrait_and_landscape_aspect_ratios",
+        "description": "Foto kamera ponsel rasio 4:3, 16:9, atau potongan memanjang yang menguji ketahanan geometri letterbox white-padding 224x224.",
+        "min_samples": 30,
+        "monitored_metrics": [
+          "accuracy",
+          "macro_f1"
+        ]
+      },
+      {
+        "slice_name": "early_stage_small_necrotic_lesions",
+        "description": "Daun dengan bercak kecil stadium awal Anthracnose vs Cercospora Leaf Spot yang secara visual memiliki kemiripan warna cokelat.",
+        "min_samples": 25,
+        "monitored_metrics": [
+          "recall_anthracnose",
+          "precision_cercospora",
+          "abstain_rate"
+        ]
+      },
+      {
+        "slice_name": "natural_soil_and_foliage_background",
+        "description": "Pemotretan daun cabai langsung di kebun dengan latar tanah, mulsa plastik, atau dedaunan tetangga yang tidak seragam.",
+        "min_samples": 30,
+        "monitored_metrics": [
+          "macro_f1",
+          "false_positive_rate_fresh_leaf"
+        ]
+      },
+      {
+        "slice_name": "mild_handheld_defocus_and_exif_rotation",
+        "description": "Foto genggam petani dengan sedikit getaran tangan serta variasi rotasi sensor kamera EXIF 90/180/270 derajat.",
+        "min_samples": 25,
+        "monitored_metrics": [
+          "accuracy",
+          "selective_risk"
+        ]
+      }
+    ]
+  },
+  "field_conditions": {
+    "min_samples_per_slice": 25,
+    "min_samples_per_class": 35,
+    "critical_slices": [
+      {
+        "slice_name": "field_lighting_variation",
+        "description": "Foto daun cabai pada pencahayaan matahari terik (bayangan keras/silau kutikula) maupun mendung/teduh di bawah tajuk tanaman.",
+        "min_samples": 30,
+        "monitored_metrics": [
+          "macro_f1",
+          "selective_risk",
+          "abstain_rate"
+        ]
+      },
+      {
+        "slice_name": "non_square_portrait_and_landscape_aspect_ratios",
+        "description": "Foto kamera ponsel rasio 4:3, 16:9, atau potongan memanjang yang menguji ketahanan geometri letterbox white-padding 224x224.",
+        "min_samples": 30,
+        "monitored_metrics": [
+          "accuracy",
+          "macro_f1"
+        ]
+      },
+      {
+        "slice_name": "early_stage_small_necrotic_lesions",
+        "description": "Daun dengan bercak kecil stadium awal Anthracnose vs Cercospora Leaf Spot yang secara visual memiliki kemiripan warna cokelat.",
+        "min_samples": 25,
+        "monitored_metrics": [
+          "recall_anthracnose",
+          "precision_cercospora",
+          "abstain_rate"
+        ]
+      },
+      {
+        "slice_name": "natural_soil_and_foliage_background",
+        "description": "Pemotretan daun cabai langsung di kebun dengan latar tanah, mulsa plastik, atau dedaunan tetangga yang tidak seragam.",
+        "min_samples": 30,
+        "monitored_metrics": [
+          "macro_f1",
+          "false_positive_rate_fresh_leaf"
+        ]
+      },
+      {
+        "slice_name": "mild_handheld_defocus_and_exif_rotation",
+        "description": "Foto genggam petani dengan sedikit getaran tangan serta variasi rotasi sensor kamera EXIF 90/180/270 derajat.",
+        "min_samples": 25,
+        "monitored_metrics": [
+          "accuracy",
+          "selective_risk"
+        ]
+      }
+    ]
+  },
+  "confidence_and_calibration": {
+    "raw_score": {
+      "name": "pre_softmax_logits",
+      "formula": "z = W_dense^T * h_gap1280 + b_dense",
+      "range": "(-inf, +inf)",
+      "exposed_at_tflite_output": false,
+      "interpretation": "Logit linear 4 dimensi sebelum operator Softmax terakhir di dalam graf TFLite; tidak diekspos langsung sebagai confidence pengguna."
+    },
+    "probability": {
+      "name": "StatefulPartitionedCall_1:0",
+      "formula": "p_i = exp(z_i) / sum_{j=0..3} exp(z_j)",
+      "range": "[0.0, 1.0] dengan sum(p) = 1.0",
+      "exposed_at_tflite_output": true,
+      "interpretation": "Distribusi probabilitas Softmax 4 kelas hasil eksekusi langsung tensor output model.tflite sesuai urutan ml-contract/labels.txt."
+    },
+    "calibrated_confidence": {
+      "formula": "confidence = max_{i in 0..3}(p_i)",
+      "range": "[0.25, 1.0]",
+      "calibration_status": "Dievaluasi secara empiris pada held-out test set (205 citra) tanpa post-hoc temperature scaling tambahan karena kalibrasi probabilitas Softmax sudah sangat baik (ECE = 0.040188, Brier = 0.079707).",
+      "brier_score": 0.079707,
+      "ece": 0.040188,
+      "selective_threshold_applied": 0.7
+    }
+  },
+  "score_semantics": {
+    "raw_score": {
+      "name": "pre_softmax_logits",
+      "formula": "z = W_dense^T * h_gap1280 + b_dense",
+      "range": "(-inf, +inf)",
+      "interpretation": "Skor logit linear internal sebelum aktivasi Softmax."
+    },
+    "probabilities": {
+      "name": "StatefulPartitionedCall_1:0",
+      "formula": "softmax(z)_i = exp(z_i) / sum_j exp(z_j)",
+      "range": "[0.0, 1.0] dengan jumlah 4 kelas = 1.0",
+      "interpretation": "Probabilitas kelas output model.tflite berurutan identik dengan ml-contract/labels.txt."
+    },
+    "calibrated_confidence": {
+      "formula": "max(probabilities)",
+      "range": "[0.25, 1.0]",
+      "calibration_status": "Terkalibrasi baik secara langsung dari Softmax transfer learning (ECE = 0.040188 <= 0.05, Multi-class Brier = 0.079707 <= 0.20).",
+      "observed_brier_score": 0.079707,
+      "observed_ece": 0.040188
+    }
+  },
+  "abstain_policy": {
+    "enabled": true,
+    "uncertain_label": "UNCERTAIN",
+    "confidence_threshold": 0.7,
+    "policy_version": "1.0.0",
+    "threshold_source": "Kalibrasi profil selective prediction untuk menjaga coverage >= 0.80 dan selective_risk <= 0.05 (dipin pada ml-contract/model_manifest.json dan diverifikasi di reports/evaluation_report.json).",
+    "coverage": 0.912195,
+    "abstain_rate": 0.087805,
+    "selective_accuracy": 0.97861,
+    "selective_risk": 0.02139,
+    "user_actions_when_uncertain": [
+      "Ambil ulang foto pada satu helai daun cabai yang paling mewakili gejala dengan jarak 15-25 cm dan pastikan fokus kamera tajam.",
+      "Pastikan pencahayaan alami merata (hindari bayangan gelap yang menutupi daun maupun pantulan kilau lampu flash langsung).",
+      "Gunakan latar belakang yang bersih atau pisahkan helai daun dari tumpukan gulma/tanah agar tepi dan bercak daun terlihat jelas.",
+      "Jangan langsung mengaplikasikan fungisida atau insektisida kimia hanya berdasarkan hasil yang belum yakin (UNCERTAIN).",
+      "Bandingkan gejala fisik daun, batang, dan buah secara langsung dengan halaman Panduan Tanaman atau konsultasikan ke petugas penyuluh pertanian lapangan (PPL)."
+    ]
+  },
+  "abstain_user_action": {
+    "trigger_condition": "max_probability < 0.70",
+    "abstain_label": "UNCERTAIN",
+    "ui_behavior": "Prediksi berkeyakinan rendah ditandai sebagai tidak cukup yakin (UNCERTAIN) dan pengguna diarahkan melakukan pemotretan ulang atau pemeriksaan lapangan sebelum mengambil tindakan perawatan.",
+    "recommended_user_steps": [
+      "Ambil ulang foto pada satu helai daun cabai yang paling mewakili gejala dengan jarak 15-25 cm dan pastikan fokus kamera tajam.",
+      "Pastikan pencahayaan alami merata (hindari bayangan gelap yang menutupi daun maupun pantulan kilau lampu flash langsung).",
+      "Gunakan latar belakang yang bersih atau pisahkan helai daun dari tumpukan gulma/tanah agar tepi dan bercak daun terlihat jelas.",
+      "Jangan langsung mengaplikasikan fungisida atau insektisida kimia hanya berdasarkan hasil yang belum yakin (UNCERTAIN).",
+      "Bandingkan gejala fisik daun, batang, dan buah secara langsung dengan halaman Panduan Tanaman atau konsultasikan ke petugas penyuluh pertanian lapangan (PPL)."
+    ]
+  },
+  "threshold_policy": {
+    "confidence_threshold": 0.7,
+    "policy_version": "1.0.0",
+    "source": "Kalibrasi profil selective prediction proyek ChiliLeaf AI v1.0.0 (target coverage >= 0.80, selective_risk <= 0.05) yang dikunci di ml-contract/model_manifest.json.",
+    "observed_test_split": {
+      "coverage": 0.912195,
+      "abstain_rate": 0.087805,
+      "selective_accuracy": 0.97861,
+      "selective_risk": 0.02139
+    }
+  },
+  "reproducibility": {
+    "git_commit": "a35a2955b7f43f748531a13c1df0700fe74f4afb",
+    "model_export_commit": "347a14e55e62c575adb221da84878574ea5a8005",
+    "random_seed": 42,
+    "dataset_version": "v2.0-stratified-group-kfold",
+    "split_version": "1.0.0",
+    "test_digest": "e9f043219ac2b1db64ce6c1e1cebd132821f93e7004e539ca07a84ea4f86d735",
+    "config_files": [
+      "ml-contract/model_manifest.json",
+      "ml-contract/normalization.json",
+      "data/splits/split_summary.json",
+      "requirements.txt",
+      "ml/requirements-eval.txt"
+    ],
+    "scripts": [
+      "ml/notebooks/chili_leaf_training.ipynb",
+      "src/build_ml_contract.py",
+      "src/build_model_card.py",
+      "ml/evaluate.py"
+    ],
+    "training_config": {
+      "random_seed": 42,
+      "image_size": [
+        224,
+        224
+      ],
+      "batch_size": 32,
+      "max_epochs": 15,
+      "optimizer": "Adam",
+      "learning_rate": 0.001,
+      "loss_function": "sparse_categorical_crossentropy",
+      "early_stopping_monitor": "val_loss",
+      "early_stopping_patience": 4,
+      "restore_best_weights": true,
+      "augmentation_train_only": {
+        "random_flip": "horizontal",
+        "random_rotation": 0.08,
+        "random_zoom": 0.1
+      }
+    },
+    "export_pipeline": {
+      "format": "tflite",
+      "script": "src/build_ml_contract.py",
+      "training_notebook": "ml/notebooks/chili_leaf_training.ipynb",
+      "source_artifact": "ml/models/mobilenetv2_chili_float32.tflite",
+      "architecture": "MobileNetV2 (ImageNet) + Rescaling(1/127.5, -1) + GlobalAveragePooling2D + Dense(4, softmax)",
+      "quantization": "fp32",
+      "deterministic": true,
+      "random_seed": 42,
+      "frameworks": {
+        "tensorflow": "2.21.0",
+        "ai_edge_litert": "2.5.0",
+        "numpy": "2.1.3",
+        "Pillow": "11.3.0"
+      }
+    },
+    "dataset": {
+      "name": "Chili Leaf Disease Dataset Annotated Smartphone Images",
+      "version": "v2.0-stratified-group-kfold",
+      "source_manifest": "ml/results/dataset_split_manifest_v2.csv",
+      "source_manifest_sha256": "3ebf664df57fa273ba131b7cc51aa2f16d3d21c4e80cac3a6392596681b5c455",
+      "audit_splits_summary": "data/splits/split_summary.json",
+      "audit_split_counts": {
+        "train": 1136,
+        "val": 207,
+        "test": 205
+      },
+      "audit_split_sha256": {
+        "train": "da79390565314618f923b6ff5ccf2da6a829ff08b5f13de35e2ec32435819483",
+        "val": "fd5bb94278cf94a51985ea872a35b13495682998b3ad6cf112bccb75bdb08eab",
+        "test": "112504e9405548cc351ef6185938eee3aeeb0f5ec16f8f9b1f2f1885af82c799"
+      }
+    },
+    "artifact_digests": {
+      "model_path": "ml-contract/model.tflite",
+      "model_sha256": "989f6ce8af959779c524ba7e85254e6de957d4145ad51ece341a3a3fdea47159",
+      "labels_path": "ml-contract/labels.txt",
+      "labels_sha256": "1e129f184df929eff2a3abf29b3c0d3aa227b4c36efcc3f14eb00bc267f51164",
+      "normalization_path": "ml-contract/normalization.json",
+      "normalization_sha256": "267d116b38e4792f1cd2a61cc710ff38e56e589331ea7bb70c74c1c85e81e26b",
+      "golden_path": "ml-contract/golden/cases.jsonl",
+      "golden_sha256": "7a9919fc42e2f2a5ad9412c6330f69003593fa4bc76f822d645ba9cb068623c1",
+      "evaluation_report_path": "reports/evaluation_report.json",
+      "evaluation_report_sha256": "fd91fcd9b4870b6b06615b1b2c41b6dd4534f7a6613c50f8cd5bd88f5992d509"
+    },
+    "runtime_environment": {
+      "training_framework": "tensorflow==2.21.0",
+      "evaluation_runtime": "ai-edge-litert==2.5.0",
+      "android_runtime": "com.google.ai.edge.litert:litert:2.1.5",
+      "python_version": "3.12.15",
+      "numpy_version": "2.1.3",
+      "pillow_version": "11.3.0"
+    }
+  },
+  "provenance": {
+    "author": "Central-Saga",
+    "repository": "Central-Saga/Deny-Project4-ML-ChiliLeafDiseaseClassification",
+    "license": "MIT",
+    "git_commit": "a35a2955b7f43f748531a13c1df0700fe74f4afb",
+    "contract_commit": "347a14e55e62c575adb221da84878574ea5a8005"
+  }
+}
