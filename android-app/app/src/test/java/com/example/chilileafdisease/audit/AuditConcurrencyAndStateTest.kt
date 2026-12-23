@@ -1,0 +1,222 @@
+package com.example.chilileafdisease.audit
+
+import android.app.Application
+import com.example.chilileafdisease.ChiliLeafClassifier
+import com.example.chilileafdisease.HistoryRepository
+import com.example.chilileafdisease.ImageReadResult
+import com.example.chilileafdisease.InMemorySharedPreferences
+import com.example.chilileafdisease.InspectionUiState
+import com.example.chilileafdisease.InspectionViewModel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AuditConcurrencyAndStateTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private fun newViewModel(
+        dispatcher: kotlinx.coroutines.CoroutineDispatcher
+    ): InspectionViewModel {
+        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
+        return InspectionViewModel(
+            application = Application(),
+            historyRepository = repo,
+            backgroundExecutor = Executor { it.run() },
+            workerDispatcher = dispatcher,
+            diagnosticSink = {}
+        )
+    }
+
+    @Test
+    fun audit_AND_05_05() = runTest {
+        val callerThreadName = Thread.currentThread().name
+        val workerThreadName = AtomicReference<String>("")
+        val doneLatch = CountDownLatch(1)
+        val workerExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "chili-audit-worker-thread")
+        }
+        val dispatcher = workerExecutor.asCoroutineDispatcher()
+        try {
+            val viewModel = newViewModel(dispatcher)
+            viewModel.submitClassification(
+                inputId = "off_main_decode",
+                loader = {
+                    workerThreadName.set(Thread.currentThread().name)
+                    ImageReadResult.Success("decoded_payload")
+                },
+                classifyBlock = {
+                    val result = ChiliLeafClassifier.PredictionResult(
+                        label = "Fresh Leaf",
+                        confidence = 0.96f,
+                        scores = mapOf("Fresh Leaf" to 0.96f)
+                    )
+                    doneLatch.countDown()
+                    result
+                }
+            )
+            assertTrue(doneLatch.await(5, TimeUnit.SECONDS))
+            assertTrue(workerThreadName.get().startsWith("chili-audit-worker-thread"))
+            assertNotEquals(callerThreadName, workerThreadName.get())
+        } finally {
+            dispatcher.close()
+            workerExecutor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun audit_AND_05_07() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val viewModel = newViewModel(dispatcher)
+        val gateA = CompletableDeferred<Unit>()
+        val startedA = CompletableDeferred<Unit>()
+
+        val jobA = viewModel.submitClassification(
+            inputId = "input_A",
+            loader = { ImageReadResult.Success("payload_A") },
+            classifyBlock = {
+                startedA.complete(Unit)
+                gateA.await()
+                ChiliLeafClassifier.PredictionResult(
+                    label = "Anthracnose",
+                    confidence = 0.81f,
+                    scores = mapOf("Anthracnose" to 0.81f)
+                )
+            }
+        )
+        advanceUntilIdle()
+        assertTrue(startedA.isCompleted)
+
+        val jobB = viewModel.submitClassification(
+            inputId = "input_B",
+            loader = { ImageReadResult.Success("payload_B") },
+            classifyBlock = {
+                ChiliLeafClassifier.PredictionResult(
+                    label = "Fresh Leaf",
+                    confidence = 0.97f,
+                    scores = mapOf("Fresh Leaf" to 0.97f)
+                )
+            }
+        )
+
+        gateA.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(jobA.isCancelled)
+        assertTrue(jobB.isCompleted)
+        val state = viewModel.uiState.value as InspectionUiState.Result
+        assertEquals("input_B", state.inputId)
+        assertEquals("Fresh Leaf", state.prediction.label)
+    }
+
+    @Test
+    fun audit_AND_05_08() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val viewModel = newViewModel(dispatcher)
+        val gate = CompletableDeferred<Unit>()
+
+        viewModel.submitClassification(
+            inputId = "leaving_screen_input",
+            loader = { ImageReadResult.Success("payload") },
+            classifyBlock = {
+                gate.await()
+                ChiliLeafClassifier.PredictionResult(
+                    label = "Leaf Curl Disease",
+                    confidence = 0.92f,
+                    scores = mapOf("Leaf Curl Disease" to 0.92f)
+                )
+            }
+        )
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is InspectionUiState.Loading)
+
+        viewModel.clearForTest()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.isViewModelCleared())
+        assertFalse(viewModel.uiState.value is InspectionUiState.Result)
+    }
+
+    @Test
+    fun audit_AND_05_09() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val viewModel = newViewModel(dispatcher)
+
+        repeat(4) { idx ->
+            viewModel.submitClassification(
+                inputId = "req_$idx",
+                loader = { ImageReadResult.Success("payload_$idx") },
+                classifyBlock = {
+                    ChiliLeafClassifier.PredictionResult(
+                        label = "Cercospora Leaf Spot",
+                        confidence = 0.89f,
+                        scores = mapOf("Cercospora Leaf Spot" to 0.89f)
+                    )
+                }
+            )
+            advanceUntilIdle()
+        }
+
+        assertTrue(viewModel.getPeakConcurrentInferences() <= InspectionViewModel.MAX_CONCURRENT_INFERENCES)
+        assertTrue(viewModel.getPeakQueuedRequests() <= InspectionViewModel.MAX_QUEUED_REQUESTS)
+        assertEquals("req_3", (viewModel.uiState.value as InspectionUiState.Result).inputId)
+    }
+
+    @Test
+    fun audit_AND_05_10() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val viewModel = newViewModel(dispatcher)
+        val releaseA = CompletableDeferred<Unit>()
+
+        val jobA = viewModel.submitClassification(
+            inputId = "failing_A",
+            loader = { ImageReadResult.Success("payload_A") },
+            classifyBlock = {
+                releaseA.await()
+                error("Late failure from cancelled request A")
+            }
+        )
+        advanceUntilIdle()
+        assertTrue(jobA.isActive)
+
+        val jobB = viewModel.submitClassification(
+            inputId = "healthy_B",
+            loader = { ImageReadResult.Success("payload_B") },
+            classifyBlock = {
+                ChiliLeafClassifier.PredictionResult(
+                    label = "Fresh Leaf",
+                    confidence = 0.95f,
+                    scores = mapOf("Fresh Leaf" to 0.95f)
+                )
+            }
+        )
+
+        releaseA.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(jobA.isCancelled)
+        assertTrue(jobB.isCompleted)
+        val finalState = viewModel.uiState.value
+        assertTrue(finalState is InspectionUiState.Result)
+        assertEquals("healthy_B", (finalState as InspectionUiState.Result).inputId)
+        assertEquals("Fresh Leaf", finalState.prediction.label)
+    }
+}

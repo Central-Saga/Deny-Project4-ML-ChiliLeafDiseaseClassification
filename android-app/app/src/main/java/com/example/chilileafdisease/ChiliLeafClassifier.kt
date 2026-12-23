@@ -11,7 +11,7 @@ import android.media.ExifInterface
 import com.google.ai.edge.litert.CompiledModel
 import kotlin.math.min
 
-class ChiliLeafClassifier(context: Context) : AutoCloseable {
+class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
 
     companion object {
         internal const val MODEL_NAME = "model.tflite"
@@ -162,9 +162,9 @@ class ChiliLeafClassifier(context: Context) : AutoCloseable {
     }
 
     @Synchronized
-    fun classify(
+    override fun classify(
         bitmap: Bitmap,
-        exifOrientation: Int = ExifInterface.ORIENTATION_NORMAL
+        exifOrientation: Int
     ): PredictionResult {
         val orientedBitmap = ExifOrientationHelper.applyExifOrientation(
             bitmap,

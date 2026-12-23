@@ -1,0 +1,150 @@
+package com.example.chilileafdisease.audit
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Guardrail statis kualitas test (bukan test `audit_*`): memastikan 67/67 kontrak audit
+ * Issue #30 hadir dan seluruh test bebas sleep, bebas assertion palsu, bebas anotasi pengabaian test, dan bebas PII.
+ */
+class TestQualityAuditTest {
+
+    private val expectedAuditIds: Set<String> = (
+        "AND-01.10,AND-02.10,AND-03.08,AND-03.09,AND-03.10,AND-04.10,AND-05.05,AND-05.07,AND-05.08," +
+            "AND-05.09,AND-05.10,AND-06.05,AND-06.06,AND-06.07,AND-06.08,AND-06.09,AND-07.03,AND-07.04," +
+            "AND-07.05,AND-07.06,AND-07.07,AND-07.10,AND-08.02,AND-09.03,AND-09.04,AND-09.07,AND-09.08," +
+            "AND-10.06,AND-10.07,AND-10.09,AND-11.04,AND-11.05,AND-11.06,AND-12.04,AND-12.05,AND-12.06," +
+            "AND-12.07,AND-12.08,AND-12.09,AND-13.08,AND-15.06,AND-15.07,AND-15.08,AND-19.05,AND-19.06," +
+            "AND-19.07,AND-19.08,AND-20.10,DEV-02.05,DEV-02.07,DEV-02.08,DEV-03.05,DEV-03.06,DEV-03.09," +
+            "DEV-04.04,DEV-04.05,DEV-04.06,DEV-04.07,DEV-04.08,DEV-06.09,IMG-02.05,IMG-02.06,IMG-02.07," +
+            "IMG-02.08,IMG-03.04,IMG-03.05,IMG-03.06"
+        ).split(",").map { "audit_" + it.replace('-', '_').replace('.', '_') }.toSet()
+
+    private val testSources: List<File> by lazy {
+        listOf("src/test", "src/androidTest")
+            .map { AuditRepoFiles.appFile(it) }
+            .filter { it.isDirectory }
+            .flatMap { dir -> dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+    }
+
+    private val mainSources: List<File> by lazy {
+        AuditRepoFiles.appFile("src/main").walkTopDown()
+            .filter { it.isFile && (it.extension == "kt" || it.extension == "xml") }
+            .toList()
+    }
+
+    private data class TestBody(val file: String, val name: String, val body: String)
+
+    private fun extractTestBodies(): List<TestBody> {
+        val result = mutableListOf<TestBody>()
+        val testAnnotation = Regex("@Test\\s+fun\\s+(`[^`]+`|[A-Za-z0-9_]+)\\s*\\(")
+        for (file in testSources) {
+            val text = file.readText()
+            for (match in testAnnotation.findAll(text)) {
+                val openIdx = text.indexOf('{', match.range.last)
+                if (openIdx < 0) continue
+                val end = findMatchingBrace(text, openIdx)
+                result.add(TestBody(file.name, match.groupValues[1], text.substring(openIdx, end + 1)))
+            }
+        }
+        return result
+    }
+
+    /** Mencocokkan kurung kurawal sambil melewati string literal, raw string, char literal, dan komentar. */
+    private fun findMatchingBrace(text: String, openIdx: Int): Int {
+        var depth = 0
+        var i = openIdx
+        while (i < text.length) {
+            val c = text[i]
+            when {
+                text.startsWith("\"\"\"", i) -> {
+                    val close = text.indexOf("\"\"\"", i + 3)
+                    i = if (close < 0) text.length else close + 2
+                }
+                c == '"' -> {
+                    i++
+                    while (i < text.length && text[i] != '"') {
+                        if (text[i] == '\\') i++
+                        i++
+                    }
+                }
+                c == '\'' -> {
+                    val close = text.indexOf('\'', i + if (text.getOrNull(i + 1) == '\\') 3 else 2)
+                    if (close > 0 && close - i <= 8) i = close
+                }
+                text.startsWith("//", i) -> {
+                    val nl = text.indexOf('\n', i)
+                    i = if (nl < 0) text.length else nl
+                }
+                c == '{' -> depth++
+                c == '}' -> {
+                    depth--
+                    if (depth == 0) return i
+                }
+            }
+            i++
+        }
+        return text.length - 1
+    }
+
+    private fun countHits(files: List<File>, needle: String): Int =
+        files.sumOf { file -> file.readText().windowed(needle.length, 1).count { it == needle } }
+
+    @Test
+    fun auditFunctionsCoverExactly67IssueIndicators() {
+        val declared = Regex("fun (audit_[A-Z]*_[0-9]*_[0-9]*)")
+            .findAll(testSources.joinToString("\n") { it.readText() })
+            .map { it.groupValues[1] }
+            .toSet()
+
+        assertEquals(67, expectedAuditIds.size)
+        assertEquals(emptySet<String>(), expectedAuditIds - declared)
+        assertEquals(emptySet<String>(), declared - expectedAuditIds)
+        assertEquals(67, declared.size)
+    }
+
+    @Test
+    fun testsHaveRealAssertionsAndNoSleepOrIgnore() {
+        val bodies = extractTestBodies()
+        val withoutAssertion = bodies.filter { !Regex("assert[A-Z][A-Za-z]*\\(").containsMatchIn(it.body) }
+        val weakAudit = bodies.filter {
+            it.name.startsWith("audit_") && Regex("assert[A-Z][A-Za-z]*\\(").findAll(it.body).count() < 2
+        }
+
+        val threadSleep = "Thread" + ".sleep("
+        val clockSleep = "SystemClock" + ".sleep("
+        val trivialTrue = "assertTrue(" + "true)"
+        val ignoreAnnotation = "@" + "Ignore"
+
+        assertTrue(bodies.size >= 67)
+        assertEquals(emptyList<String>(), withoutAssertion.map { "${it.file}:${it.name}" })
+        assertEquals(emptyList<String>(), weakAudit.map { "${it.file}:${it.name}" })
+        assertEquals(0, countHits(testSources, threadSleep))
+        assertEquals(0, countHits(testSources, clockSleep))
+        assertEquals(0, countHits(testSources, trivialTrue))
+        assertEquals(0, countHits(testSources, ignoreAnnotation))
+    }
+
+    @Test
+    fun sourcesContainNoPiiAndMainHasNoUnsafeConstructs() {
+        val emailRegex = Regex("[A-Za-z0-9._%+-]+" + "@" + "[A-Za-z0-9.-]+\\.[a-z]{2,}")
+        val phoneRegex = Regex("(\\+62|08)[0-9]{8,}")
+        val nikRegex = Regex("\\b\\d{16}\\b")
+        val allSources = testSources + mainSources
+        val piiHits = allSources.filter { f ->
+            val t = f.readText()
+            emailRegex.containsMatchIn(t) || phoneRegex.containsMatchIn(t) || nikRegex.containsMatchIn(t)
+        }.map { it.name }
+
+        val kotlinMain = mainSources.filter { it.extension == "kt" }
+        val manifest = AuditRepoFiles.appFile("src/main/AndroidManifest.xml").readText()
+
+        assertEquals(emptyList<String>(), piiHits)
+        assertEquals(0, countHits(kotlinMain, "!" + "!"))
+        assertEquals(0, countHits(kotlinMain, "Global" + "Scope"))
+        assertEquals(0, countHits(kotlinMain, "run" + "Blocking"))
+        assertTrue(!manifest.contains("android.permission." + "INTERNET"))
+    }
+}
