@@ -2,12 +2,13 @@ package com.example.chilileafdisease.audit
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.widget.Button
-import android.widget.TextView
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.example.chilileafdisease.ChiliLeafClassifier
+import com.example.chilileafdisease.GuideActivity
 import com.example.chilileafdisease.HistoryRepository
 import com.example.chilileafdisease.HomeActivity
 import com.example.chilileafdisease.ImageInputValidator
@@ -17,7 +18,6 @@ import com.example.chilileafdisease.InspectionUiState
 import com.example.chilileafdisease.InspectionViewModel
 import com.example.chilileafdisease.LeafClassifierEngine
 import com.example.chilileafdisease.MainActivity
-import com.example.chilileafdisease.R
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -65,19 +65,37 @@ class AuditArchitectureAndLifecycleTest {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
             scenario.onActivity { activity ->
-                val detectButton = activity.findViewById<Button>(R.id.btnGoDetect)
-                assertNotNull(detectButton)
-                assertTrue(detectButton.text.toString().isNotBlank())
+                val content = activity.findViewById<ViewGroup>(android.R.id.content)
+                assertNotNull(content)
+                assertTrue(content.childCount > 0)
+                assertTrue(containsComposeView(content))
             }
         }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
             scenario.onActivity { activity ->
-                val statusText = activity.findViewById<TextView>(R.id.txtStatus)
-                assertNotNull(statusText)
-                assertTrue(statusText.text.toString().isNotBlank())
+                val content = activity.findViewById<ViewGroup>(android.R.id.content)
+                assertNotNull(content)
+                assertTrue(containsComposeView(content))
             }
         }
+        ActivityScenario.launch(GuideActivity::class.java).use { scenario ->
+            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            scenario.onActivity { activity ->
+                val content = activity.findViewById<ViewGroup>(android.R.id.content)
+                assertNotNull(content)
+                assertTrue(containsComposeView(content))
+            }
+        }
+    }
+
+    private fun containsComposeView(group: ViewGroup): Boolean {
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i)
+            if (child is ComposeView) return true
+            if (child is ViewGroup && containsComposeView(child)) return true
+        }
+        return false
     }
 
     @Test

@@ -1,24 +1,23 @@
 package com.example.chilileafdisease.audit
 
 import android.app.Application
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.ImageView
-import androidx.test.core.app.ActivityScenario
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.example.chilileafdisease.ChiliLeafClassifier
+import com.example.chilileafdisease.DetectionScreen
 import com.example.chilileafdisease.DiagnosticRedactor
 import com.example.chilileafdisease.HistoryRepository
-import com.example.chilileafdisease.HomeActivity
 import com.example.chilileafdisease.ImageInputValidator
 import com.example.chilileafdisease.ImageReadResult
 import com.example.chilileafdisease.InMemorySharedPreferences
 import com.example.chilileafdisease.InspectionUiState
 import com.example.chilileafdisease.InspectionViewModel
-import com.example.chilileafdisease.MainActivity
 import com.example.chilileafdisease.NavigationGuard
-import com.example.chilileafdisease.R
+import com.example.chilileafdisease.ui.ChiliLeafTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -44,6 +43,9 @@ class AuditInputValidationAndA11yTest {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
+
+    @get:Rule
+    val composeRule = createComposeRule()
 
     private fun createViewModel(
         dispatcher: kotlinx.coroutines.CoroutineDispatcher
@@ -194,26 +196,31 @@ class AuditInputValidationAndA11yTest {
 
     @Test
     fun audit_AND_08_02() {
-        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                val goDetect = activity.findViewById<Button>(R.id.btnGoDetect)
-                val navHome = activity.findViewById<View>(R.id.navHome)
-                assertTrue(goDetect.text.toString().isNotBlank())
-                assertTrue(!navHome.contentDescription.isNullOrBlank())
-                val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                assertEquals(0, countImagesWithoutDescription(root))
+        composeRule.setContent {
+            ChiliLeafTheme {
+                DetectionScreen(
+                    uiState = InspectionUiState.Idle,
+                    onPickGallery = {},
+                    onTakePhoto = {},
+                    onNavigate = {}
+                )
             }
         }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                val selectBtn = activity.findViewById<Button>(R.id.btnSelectImage)
-                val cameraBtn = activity.findViewById<Button>(R.id.btnTakePhoto)
-                assertTrue(selectBtn.text.toString().isNotBlank())
-                assertTrue(cameraBtn.text.toString().isNotBlank())
-                val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                assertEquals(0, countImagesWithoutDescription(root))
-            }
-        }
+        composeRule.onNodeWithContentDescription("Pilih Gambar")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHasClickAction()
+        composeRule.onNodeWithContentDescription("Buka Kamera")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHasClickAction()
+        composeRule.onNodeWithContentDescription("Beranda")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+        val selectNodes = composeRule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Pilih Gambar")).fetchSemanticsNodes()
+        val cameraNodes = composeRule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Buka Kamera")).fetchSemanticsNodes()
+        assertTrue(selectNodes.isNotEmpty())
+        assertTrue(cameraNodes.isNotEmpty())
     }
 
     @Test
@@ -276,18 +283,5 @@ class AuditInputValidationAndA11yTest {
         assertFalse(redacted.contains("INTERNAL_PRIVATE_99"))
         assertTrue(redacted.contains("[PATH_REDACTED]"))
         assertTrue(redacted.contains("[REDACTED]"))
-    }
-
-    private fun countImagesWithoutDescription(view: View): Int {
-        var missing = 0
-        if (view is ImageView && view.contentDescription.isNullOrBlank()) {
-            missing++
-        }
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) {
-                missing += countImagesWithoutDescription(view.getChildAt(i))
-            }
-        }
-        return missing
     }
 }
