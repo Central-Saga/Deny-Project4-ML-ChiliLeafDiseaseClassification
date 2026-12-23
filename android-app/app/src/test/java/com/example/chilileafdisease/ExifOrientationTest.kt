@@ -1,6 +1,7 @@
 package com.example.chilileafdisease
 
 import android.media.ExifInterface
+import com.example.chilileafdisease.data.ExifOrientationHelper
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

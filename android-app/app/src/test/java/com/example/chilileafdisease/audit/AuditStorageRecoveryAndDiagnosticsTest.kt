@@ -1,16 +1,18 @@
 package com.example.chilileafdisease.audit
 
-import android.app.Application
 import android.content.SharedPreferences
-import com.example.chilileafdisease.ChiliLeafClassifier
-import com.example.chilileafdisease.HistoryRecord
-import com.example.chilileafdisease.HistoryRepository
-import com.example.chilileafdisease.ImageInputValidator
-import com.example.chilileafdisease.ImageReadResult
 import com.example.chilileafdisease.InMemorySharedPreferences
-import com.example.chilileafdisease.InspectionUiState
-import com.example.chilileafdisease.InspectionViewModel
-import com.example.chilileafdisease.RetryController
+import com.example.chilileafdisease.core.AppLogger
+import com.example.chilileafdisease.createTestInspectionViewModel
+import com.example.chilileafdisease.data.HistoryRepository
+import com.example.chilileafdisease.data.ImageInputValidator
+import com.example.chilileafdisease.domain.HistoryRecord
+import com.example.chilileafdisease.domain.ImageReadResult
+import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.domain.RetryController
+import com.example.chilileafdisease.ml.ChiliLeafClassifier
+import com.example.chilileafdisease.ui.InspectionUiState
+import com.example.chilileafdisease.ui.InspectionViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -26,7 +28,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Collections
-import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -40,17 +41,15 @@ class AuditStorageRecoveryAndDiagnosticsTest {
         sink: (String) -> Unit = {}
     ): InspectionViewModel {
         val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
-        return InspectionViewModel(
-            application = Application(),
-            historyRepository = repo,
-            backgroundExecutor = Executor { it.run() },
-            workerDispatcher = dispatcher,
-            diagnosticSink = sink
+        return createTestInspectionViewModel(
+            historyStore = repo,
+            dispatcher = dispatcher,
+            logger = AppLogger { _, msg -> sink(msg) }
         )
     }
 
     private fun prediction(label: String, confidence: Float) =
-        ChiliLeafClassifier.PredictionResult(label, confidence, mapOf(label to confidence))
+        PredictionResult(label, confidence, mapOf(label to confidence))
 
     @Test
     fun audit_AND_10_06() = runTest {

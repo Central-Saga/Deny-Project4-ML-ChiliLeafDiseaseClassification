@@ -1,48 +1,24 @@
-package com.example.chilileafdisease
+package com.example.chilileafdisease.data
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.example.chilileafdisease.domain.HistoryRecord
+import com.example.chilileafdisease.domain.HistoryStore
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
 import java.util.UUID
 
 /**
- * Model data bersama untuk satu catatan riwayat deteksi penyakit daun cabai.
- */
-data class HistoryRecord(
-    val label: String,
-    val confidence: Double,
-    val timestamp: Long,
-    val photoFileName: String = ""
-)
-
-/**
  * Repository tunggal (Single Source of Truth) untuk menyimpan dan membaca riwayat deteksi
- * beserta file foto hasil scan.
- *
- * Membungkus [SharedPreferences] dengan skema JSON berversi ([SCHEMA_VERSION] = 1):
- * ```json
- * {
- *   "schema_version": 1,
- *   "records": [
- *     {
- *       "label": "Fresh__Leaf",
- *       "confidence": 0.9642,
- *       "timestamp": 1761661200000,
- *       "photo_file": "scan_uuid.jpg"
- *     }
- *   ]
- * }
- * ```
- * Tetap kompatibel mundur (backward-compatible) dengan format array JSON lama (`[...]`)
- * dan tahan terhadap data JSON yang rusak/korup.
+ * beserta file foto hasil scan. Mengimplementasikan kontrak domain [HistoryStore].
  */
 class HistoryRepository(
     private val prefs: SharedPreferences,
     private val photoDirectory: File
-) {
+) : HistoryStore {
 
     companion object {
         const val PREFS_NAME = "chilileaf_history"
@@ -58,9 +34,6 @@ class HistoryRepository(
             return HistoryRepository(prefs, photoDir)
         }
 
-        /**
-         * Serialisasi daftar [HistoryRecord] ke JSON berversi (`schema_version = 1`).
-         */
         fun serializeRecords(
             records: List<HistoryRecord>,
             schemaVersion: Int = SCHEMA_VERSION
@@ -90,12 +63,6 @@ class HistoryRepository(
             }
         }
 
-        /**
-         * Deserialisasi string JSON (baik skema v1 `{"schema_version":1,"records":[...]}`
-         * maupun format legacy `[...]`) menjadi daftar [HistoryRecord].
-         * Jika JSON rusak atau memiliki tipe yang tidak valid, mengembalikan daftar kosong
-         * atau hanya record yang valid tanpa melempar exception.
-         */
         fun deserializeRecords(rawJson: String?): List<HistoryRecord> {
             if (rawJson.isNullOrBlank()) return emptyList()
             val trimmed = rawJson.trim()
@@ -103,15 +70,7 @@ class HistoryRepository(
             return try {
                 val root = SimpleJsonParser(trimmed).parseValue()
                 val rawRecords: List<*> = when (root) {
-                    is Map<*, *> -> {
-                        val version = (root["schema_version"] as? Number)?.toInt() ?: SCHEMA_VERSION
-                        if (version < 1 || version > SCHEMA_VERSION) {
-                            // Tetap coba baca field records bila tersedia, jika tidak kembalikan kosong
-                            (root["records"] as? List<*>) ?: return emptyList()
-                        } else {
-                            (root["records"] as? List<*>) ?: return emptyList()
-                        }
-                    }
+                    is Map<*, *> -> (root["records"] as? List<*>) ?: return emptyList()
                     is List<*> -> root
                     else -> return emptyList()
                 }
@@ -180,11 +139,8 @@ class HistoryRepository(
         }
     }
 
-    /**
-     * Membaca seluruh riwayat deteksi dari [SharedPreferences].
-     */
     @Synchronized
-    fun getHistory(): List<HistoryRecord> {
+    override fun getHistory(): List<HistoryRecord> {
         val raw = try {
             prefs.getString(KEY_DETECTIONS, null)
         } catch (_: Exception) {
@@ -193,15 +149,12 @@ class HistoryRepository(
         return deserializeRecords(raw)
     }
 
-    /**
-     * Menyimpan foto scan ke direktori riwayat dan mencatat hasil deteksi ke [SharedPreferences].
-     */
     @Synchronized
-    fun saveDetection(
+    override fun saveDetection(
         label: String,
         confidence: Double,
         bitmap: Bitmap,
-        timestamp: Long = System.currentTimeMillis()
+        timestamp: Long
     ): HistoryRecord {
         val photoFileName = saveScanPhoto(bitmap)
         return recordDetection(
@@ -212,16 +165,12 @@ class HistoryRepository(
         )
     }
 
-    /**
-     * Mencatat hasil deteksi dengan nama file foto yang sudah ada, menerapkan batas maksimum
-     * [MAX_RECORDS] (30 entri), dan menghapus file foto lama yang tergeser.
-     */
     @Synchronized
-    fun recordDetection(
+    override fun recordDetection(
         label: String,
         confidence: Double,
-        photoFileName: String = "",
-        timestamp: Long = System.currentTimeMillis()
+        photoFileName: String,
+        timestamp: Long
     ): HistoryRecord {
         val previous = getHistory()
         val safeConfidence = if (confidence.isFinite()) {
@@ -255,9 +204,6 @@ class HistoryRepository(
         return newRecord
     }
 
-    /**
-     * Mengembalikan [File] foto scan jika ada dan valid di dalam [photoDirectory].
-     */
     fun resolvePhotoFile(photoFileName: String): File? {
         val safeName = sanitizeFileName(photoFileName)
         if (safeName.isEmpty()) return null
@@ -265,11 +211,26 @@ class HistoryRepository(
         return file.takeIf { it.isFile }
     }
 
-    /**
-     * Menghapus satu catatan riwayat beserta file foto turunannya jika ada.
-     */
+    override fun loadPhotoThumbnail(photoFileName: String): Bitmap? {
+        val file = resolvePhotoFile(photoFileName) ?: return null
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 300 || bounds.outHeight / sample > 300) {
+                sample *= 2
+            }
+            BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply { inSampleSize = sample }
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     @Synchronized
-    fun deleteRecord(timestamp: Long, photoFileName: String = ""): Boolean {
+    override fun deleteRecord(timestamp: Long, photoFileName: String): Boolean {
         val current = getHistory()
         val safeTargetPhoto = sanitizeFileName(photoFileName)
         val index = current.indexOfFirst { record ->
@@ -288,9 +249,6 @@ class HistoryRepository(
         return saved
     }
 
-    /**
-     * Membersihkan file foto sementara kamera agar tidak menumpuk di cache.
-     */
     fun cleanupTempCameraFiles(cameraDir: File, maxKeep: Int = 5): Int {
         if (!cameraDir.exists() || !cameraDir.isDirectory) return 0
         val files = cameraDir.listFiles()
@@ -306,11 +264,8 @@ class HistoryRepository(
         return deleted
     }
 
-    /**
-     * Menghapus seluruh catatan riwayat dari [SharedPreferences] dan menghapus semua file foto scan.
-     */
     @Synchronized
-    fun clearHistory(): Boolean {
+    override fun clearHistory(): Boolean {
         val cleared = prefs.edit().remove(KEY_DETECTIONS).commit()
         if (cleared && photoDirectory.exists()) {
             photoDirectory.listFiles()?.forEach { file ->
@@ -322,10 +277,6 @@ class HistoryRepository(
         return cleared
     }
 
-    /**
-     * Menyimpan [Bitmap] hasil scan sebagai JPEG terkompresi (sisi terpanjang maks 720px)
-     * di dalam [photoDirectory].
-     */
     fun saveScanPhoto(bitmap: Bitmap): String {
         if (!photoDirectory.exists()) {
             check(photoDirectory.mkdirs()) {
@@ -372,8 +323,7 @@ class HistoryRepository(
 }
 
 /**
- * Parser JSON RFC-8259 ringan untuk membaca objek/array riwayat tanpa bergantung pada stub `org.json`
- * di unit test JVM maupun library eksternal.
+ * Parser JSON RFC-8259 ringan untuk membaca objek/array riwayat tanpa bergantung pada stub `org.json`.
  */
 internal class SimpleJsonParser(private val input: String) {
     private var pos = 0
@@ -543,4 +493,3 @@ internal class SimpleJsonParser(private val input: String) {
         pos++
     }
 }
-

@@ -1,13 +1,14 @@
 package com.example.chilileafdisease.audit
 
 import android.media.ExifInterface
-import com.example.chilileafdisease.AbstainPolicy
-import com.example.chilileafdisease.ChiliLeafClassifier
-import com.example.chilileafdisease.ContractDigestVerifier
-import com.example.chilileafdisease.ExifOrientationHelper
-import com.example.chilileafdisease.ImageInputValidator
-import com.example.chilileafdisease.ImageReadResult
-import com.example.chilileafdisease.SimpleJsonParser
+import com.example.chilileafdisease.data.ExifOrientationHelper
+import com.example.chilileafdisease.data.ImageInputValidator
+import com.example.chilileafdisease.data.SimpleJsonParser
+import com.example.chilileafdisease.domain.AbstainPolicy
+import com.example.chilileafdisease.domain.ImageReadResult
+import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.ml.ChiliLeafClassifier
+import com.example.chilileafdisease.ml.ContractDigestVerifier
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -189,7 +190,7 @@ class AuditDeviceAndImageModalityTest {
             assertTrue(decision.userGuidance.contains("penyuluh"))
         }
         val confident = AbstainPolicy.evaluate(
-            ChiliLeafClassifier.PredictionResult("Fresh Leaf", 0.95f, mapOf("Fresh Leaf" to 0.95f))
+            PredictionResult("Fresh Leaf", 0.95f, mapOf("Fresh Leaf" to 0.95f))
         )
         assertFalse(confident.isAbstained)
         assertEquals("Fresh Leaf", confident.effectiveLabel)

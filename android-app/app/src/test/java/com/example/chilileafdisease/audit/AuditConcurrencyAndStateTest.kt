@@ -1,12 +1,12 @@
 package com.example.chilileafdisease.audit
 
-import android.app.Application
-import com.example.chilileafdisease.ChiliLeafClassifier
-import com.example.chilileafdisease.HistoryRepository
-import com.example.chilileafdisease.ImageReadResult
 import com.example.chilileafdisease.InMemorySharedPreferences
-import com.example.chilileafdisease.InspectionUiState
-import com.example.chilileafdisease.InspectionViewModel
+import com.example.chilileafdisease.createTestInspectionViewModel
+import com.example.chilileafdisease.data.HistoryRepository
+import com.example.chilileafdisease.domain.ImageReadResult
+import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.ui.InspectionUiState
+import com.example.chilileafdisease.ui.InspectionViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -21,7 +21,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -36,13 +35,7 @@ class AuditConcurrencyAndStateTest {
         dispatcher: kotlinx.coroutines.CoroutineDispatcher
     ): InspectionViewModel {
         val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
-        return InspectionViewModel(
-            application = Application(),
-            historyRepository = repo,
-            backgroundExecutor = Executor { it.run() },
-            workerDispatcher = dispatcher,
-            diagnosticSink = {}
-        )
+        return createTestInspectionViewModel(repo, dispatcher)
     }
 
     @Test
@@ -63,7 +56,7 @@ class AuditConcurrencyAndStateTest {
                     ImageReadResult.Success("decoded_payload")
                 },
                 classifyBlock = {
-                    val result = ChiliLeafClassifier.PredictionResult(
+                    val result = PredictionResult(
                         label = "Fresh Leaf",
                         confidence = 0.96f,
                         scores = mapOf("Fresh Leaf" to 0.96f)
@@ -94,7 +87,7 @@ class AuditConcurrencyAndStateTest {
             classifyBlock = {
                 startedA.complete(Unit)
                 gateA.await()
-                ChiliLeafClassifier.PredictionResult(
+                PredictionResult(
                     label = "Anthracnose",
                     confidence = 0.81f,
                     scores = mapOf("Anthracnose" to 0.81f)
@@ -108,7 +101,7 @@ class AuditConcurrencyAndStateTest {
             inputId = "input_B",
             loader = { ImageReadResult.Success("payload_B") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult(
+                PredictionResult(
                     label = "Fresh Leaf",
                     confidence = 0.97f,
                     scores = mapOf("Fresh Leaf" to 0.97f)
@@ -137,7 +130,7 @@ class AuditConcurrencyAndStateTest {
             loader = { ImageReadResult.Success("payload") },
             classifyBlock = {
                 gate.await()
-                ChiliLeafClassifier.PredictionResult(
+                PredictionResult(
                     label = "Leaf Curl Disease",
                     confidence = 0.92f,
                     scores = mapOf("Leaf Curl Disease" to 0.92f)
@@ -165,7 +158,7 @@ class AuditConcurrencyAndStateTest {
                 inputId = "req_$idx",
                 loader = { ImageReadResult.Success("payload_$idx") },
                 classifyBlock = {
-                    ChiliLeafClassifier.PredictionResult(
+                    PredictionResult(
                         label = "Cercospora Leaf Spot",
                         confidence = 0.89f,
                         scores = mapOf("Cercospora Leaf Spot" to 0.89f)
@@ -201,7 +194,7 @@ class AuditConcurrencyAndStateTest {
             inputId = "healthy_B",
             loader = { ImageReadResult.Success("payload_B") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult(
+                PredictionResult(
                     label = "Fresh Leaf",
                     confidence = 0.95f,
                     scores = mapOf("Fresh Leaf" to 0.95f)

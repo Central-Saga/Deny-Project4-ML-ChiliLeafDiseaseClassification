@@ -5,6 +5,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.ml.ChiliLeafClassifier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -106,7 +108,7 @@ class ChiliLeafClassifierInstrumentedTest {
             ?: error("Gagal decode drawable $resId")
     }
 
-    private fun assertValidDistribution(result: ChiliLeafClassifier.PredictionResult) {
+    private fun assertValidDistribution(result: PredictionResult) {
         assertEquals(4, result.scores.size)
         assertTrue(result.scores.values.all { it in 0f..1f })
         assertEquals(1f, result.scores.values.sum(), 0.01f)

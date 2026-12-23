@@ -1,6 +1,8 @@
 package com.example.chilileafdisease
 
 import android.content.SharedPreferences
+import com.example.chilileafdisease.data.HistoryRepository
+import com.example.chilileafdisease.domain.HistoryRecord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

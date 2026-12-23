@@ -1,23 +1,22 @@
 package com.example.chilileafdisease.audit
 
-import android.app.Application
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.core.app.ApplicationProvider
-import com.example.chilileafdisease.ChiliLeafClassifier
-import com.example.chilileafdisease.DetectionScreen
-import com.example.chilileafdisease.DiagnosticRedactor
-import com.example.chilileafdisease.HistoryRepository
-import com.example.chilileafdisease.ImageInputValidator
-import com.example.chilileafdisease.ImageReadResult
 import com.example.chilileafdisease.InMemorySharedPreferences
-import com.example.chilileafdisease.InspectionUiState
-import com.example.chilileafdisease.InspectionViewModel
-import com.example.chilileafdisease.NavigationGuard
+import com.example.chilileafdisease.core.DiagnosticRedactor
+import com.example.chilileafdisease.createTestInspectionViewModel
+import com.example.chilileafdisease.data.HistoryRepository
+import com.example.chilileafdisease.data.ImageInputValidator
+import com.example.chilileafdisease.domain.ImageReadResult
+import com.example.chilileafdisease.domain.NavigationGuard
+import com.example.chilileafdisease.domain.PredictionResult
 import com.example.chilileafdisease.ui.ChiliLeafTheme
+import com.example.chilileafdisease.ui.InspectionScreenContent
+import com.example.chilileafdisease.ui.InspectionUiState
+import com.example.chilileafdisease.ui.InspectionViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -33,7 +32,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,15 +48,8 @@ class AuditInputValidationAndA11yTest {
     private fun createViewModel(
         dispatcher: kotlinx.coroutines.CoroutineDispatcher
     ): InspectionViewModel {
-        val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
-        return InspectionViewModel(
-            application = app,
-            historyRepository = repo,
-            backgroundExecutor = Executor { it.run() },
-            workerDispatcher = dispatcher,
-            diagnosticSink = {}
-        )
+        return createTestInspectionViewModel(repo, dispatcher)
     }
 
     @Test
@@ -72,7 +63,7 @@ class AuditInputValidationAndA11yTest {
             loader = { ImageInputValidator.validateEncodedImage(ByteArray(0)) },
             classifyBlock = {
                 classifyCalls.incrementAndGet()
-                ChiliLeafClassifier.PredictionResult("Fresh Leaf", 0.9f, mapOf("Fresh Leaf" to 0.9f))
+                PredictionResult("Fresh Leaf", 0.9f, mapOf("Fresh Leaf" to 0.9f))
             }
         )
         advanceUntilIdle()
@@ -124,7 +115,7 @@ class AuditInputValidationAndA11yTest {
             inputId = "valid_before_cancel",
             loader = { ImageReadResult.Success("token") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult("Fresh Leaf", 0.95f, mapOf("Fresh Leaf" to 0.95f))
+                PredictionResult("Fresh Leaf", 0.95f, mapOf("Fresh Leaf" to 0.95f))
             }
         )
         advanceUntilIdle()
@@ -145,14 +136,14 @@ class AuditInputValidationAndA11yTest {
             inputId = "tap_1",
             loader = { ImageReadResult.Success("payload_1") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult("Anthracnose", 0.85f, mapOf("Anthracnose" to 0.85f))
+                PredictionResult("Anthracnose", 0.85f, mapOf("Anthracnose" to 0.85f))
             }
         )
         viewModel.submitClassification(
             inputId = "tap_2",
             loader = { ImageReadResult.Success("payload_2") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult("Fresh Leaf", 0.96f, mapOf("Fresh Leaf" to 0.96f))
+                PredictionResult("Fresh Leaf", 0.96f, mapOf("Fresh Leaf" to 0.96f))
             }
         )
         advanceUntilIdle()
@@ -184,7 +175,7 @@ class AuditInputValidationAndA11yTest {
             },
             classifyBlock = {
                 tensorAllocations.incrementAndGet()
-                ChiliLeafClassifier.PredictionResult("Fresh Leaf", 0.9f, mapOf("Fresh Leaf" to 0.9f))
+                PredictionResult("Fresh Leaf", 0.9f, mapOf("Fresh Leaf" to 0.9f))
             }
         )
         advanceUntilIdle()
@@ -198,7 +189,7 @@ class AuditInputValidationAndA11yTest {
     fun audit_AND_08_02() {
         composeRule.setContent {
             ChiliLeafTheme {
-                DetectionScreen(
+                InspectionScreenContent(
                     uiState = InspectionUiState.Idle,
                     onPickGallery = {},
                     onTakePhoto = {},
@@ -236,7 +227,7 @@ class AuditInputValidationAndA11yTest {
             loader = { ImageReadResult.Success("token") },
             classifyBlock = {
                 classifyCalls.incrementAndGet()
-                ChiliLeafClassifier.PredictionResult("Anthracnose", 0.93f, mapOf("Anthracnose" to 0.93f))
+                PredictionResult("Anthracnose", 0.93f, mapOf("Anthracnose" to 0.93f))
             }
         )
         advanceUntilIdle()

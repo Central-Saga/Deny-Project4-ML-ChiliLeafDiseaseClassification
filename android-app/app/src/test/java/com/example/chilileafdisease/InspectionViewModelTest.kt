@@ -1,13 +1,57 @@
 package com.example.chilileafdisease
 
-import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import com.example.chilileafdisease.core.AppLogger
+import com.example.chilileafdisease.core.DispatcherProvider
+import com.example.chilileafdisease.data.HistoryRepository
+import com.example.chilileafdisease.domain.CameraPhotoStorage
+import com.example.chilileafdisease.domain.HistoryStore
+import com.example.chilileafdisease.domain.ImageReadResult
+import com.example.chilileafdisease.domain.ImageSourceReader
+import com.example.chilileafdisease.domain.LeafClassifierEngine
+import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.ui.InspectionUiState
+import com.example.chilileafdisease.ui.InspectionViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.util.concurrent.Executor
+
+internal class TestDispatcherProvider(
+    private val dispatcher: CoroutineDispatcher
+) : DispatcherProvider {
+    override val main: CoroutineDispatcher = dispatcher
+    override val default: CoroutineDispatcher = dispatcher
+    override val io: CoroutineDispatcher = dispatcher
+}
+
+internal fun createTestInspectionViewModel(
+    historyStore: HistoryStore,
+    dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+    engine: LeafClassifierEngine = object : LeafClassifierEngine {
+        override fun classify(bitmap: Bitmap, exifOrientation: Int): PredictionResult =
+            PredictionResult("Fresh Leaf", 0.95f, mapOf("Fresh Leaf" to 0.95f))
+
+        override fun close() = Unit
+    },
+    logger: AppLogger = AppLogger { _, _ -> Unit }
+): InspectionViewModel {
+    return InspectionViewModel(
+        historyStore = historyStore,
+        imageSourceReader = ImageSourceReader {
+            ImageReadResult.Failure(ImageReadResult.FailureCode.IO_ERROR, "Test reader")
+        },
+        cameraPhotoStorage = CameraPhotoStorage { Uri.EMPTY },
+        classifierEngine = engine,
+        dispatcherProvider = TestDispatcherProvider(dispatcher),
+        appLogger = logger
+    )
+}
 
 class InspectionViewModelTest {
 
@@ -22,18 +66,14 @@ class InspectionViewModelTest {
         val prefs = InMemorySharedPreferences()
         val photoDir = tempFolder.newFolder("vm_photos")
         repository = HistoryRepository(prefs, photoDir)
-        viewModel = InspectionViewModel(
-            application = Application(),
-            historyRepository = repository,
-            backgroundExecutor = Executor { it.run() }
-        )
+        viewModel = createTestInspectionViewModel(repository)
     }
 
     @Test
     fun `initial state is Idle and transitions to Result when classification succeeds`() {
         assertEquals(InspectionUiState.Idle, viewModel.uiState.value)
 
-        val expectedPrediction = ChiliLeafClassifier.PredictionResult(
+        val expectedPrediction = PredictionResult(
             label = "Fresh__Leaf",
             confidence = 0.9642f,
             scores = mapOf(
@@ -66,7 +106,6 @@ class InspectionViewModelTest {
         assertTrue(resultState.reportText.contains("HASIL KLASIFIKASI"))
         assertTrue(resultState.reportText.contains("KONDISI DAUN SEHAT"))
 
-        // Pastikan tersimpan ke HistoryRepository
         val savedHistory = repository.getHistory()
         assertEquals(1, savedHistory.size)
         assertEquals("Fresh__Leaf", savedHistory[0].label)
@@ -89,7 +128,7 @@ class InspectionViewModelTest {
 
     @Test
     fun `onActionCancelled preserves Result state when already displaying a prediction`() {
-        val prediction = ChiliLeafClassifier.PredictionResult(
+        val prediction = PredictionResult(
             label = "Chili__Anthracnose",
             confidence = 0.91f,
             scores = mapOf("Chili__Anthracnose" to 0.91f)
