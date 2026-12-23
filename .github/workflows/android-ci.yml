@@ -36,8 +36,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Run Android unit tests and assembleDebug/assembleRelease
-        run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
+      - name: Run ktlint, detekt, unit tests, and assembleDebug/assembleRelease
+        run: ./gradlew ktlintCheck detekt testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
       - name: Upload unit test reports
         if: always()

@@ -165,92 +165,51 @@ object ExifOrientationHelper {
         }
 
         return when (exifOrientation) {
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> {
-                val out = IntArray(width * height)
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        out[y * width + (width - 1 - x)] = pixels[y * width + x]
-                    }
-                }
-                Triple(out, width, height)
-            }
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL ->
+                remapPixels(pixels, width, height, width, height) { x, y -> Pair(width - 1 - x, y) }
 
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
-                val out = IntArray(width * height)
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        out[(height - 1 - y) * width + x] = pixels[y * width + x]
-                    }
-                }
-                Triple(out, width, height)
-            }
+            ExifInterface.ORIENTATION_FLIP_VERTICAL ->
+                remapPixels(pixels, width, height, width, height) { x, y -> Pair(x, height - 1 - y) }
 
-            ExifInterface.ORIENTATION_ROTATE_180 -> {
-                val out = IntArray(width * height)
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        out[(height - 1 - y) * width + (width - 1 - x)] = pixels[y * width + x]
-                    }
+            ExifInterface.ORIENTATION_ROTATE_180 ->
+                remapPixels(pixels, width, height, width, height) { x, y ->
+                    Pair(width - 1 - x, height - 1 - y)
                 }
-                Triple(out, width, height)
-            }
 
-            ExifInterface.ORIENTATION_ROTATE_90 -> {
-                val newW = height
-                val newH = width
-                val out = IntArray(newW * newH)
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        val dstX = height - 1 - y
-                        val dstY = x
-                        out[dstY * newW + dstX] = pixels[y * width + x]
-                    }
-                }
-                Triple(out, newW, newH)
-            }
+            ExifInterface.ORIENTATION_ROTATE_90 ->
+                remapPixels(pixels, width, height, height, width) { x, y -> Pair(height - 1 - y, x) }
 
-            ExifInterface.ORIENTATION_ROTATE_270 -> {
-                val newW = height
-                val newH = width
-                val out = IntArray(newW * newH)
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        val dstX = y
-                        val dstY = width - 1 - x
-                        out[dstY * newW + dstX] = pixels[y * width + x]
-                    }
-                }
-                Triple(out, newW, newH)
-            }
+            ExifInterface.ORIENTATION_ROTATE_270 ->
+                remapPixels(pixels, width, height, height, width) { x, y -> Pair(y, width - 1 - x) }
 
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                val newW = height
-                val newH = width
-                val out = IntArray(newW * newH)
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        out[x * newW + y] = pixels[y * width + x]
-                    }
-                }
-                Triple(out, newW, newH)
-            }
+            ExifInterface.ORIENTATION_TRANSPOSE ->
+                remapPixels(pixels, width, height, height, width) { x, y -> Pair(y, x) }
 
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                val newW = height
-                val newH = width
-                val out = IntArray(newW * newH)
-                for (y in 0 until height) {
-                    for (x in 0 until width) {
-                        val dstX = height - 1 - y
-                        val dstY = width - 1 - x
-                        out[dstY * newW + dstX] = pixels[y * width + x]
-                    }
+            ExifInterface.ORIENTATION_TRANSVERSE ->
+                remapPixels(pixels, width, height, height, width) { x, y ->
+                    Pair(height - 1 - y, width - 1 - x)
                 }
-                Triple(out, newW, newH)
-            }
 
             else -> Triple(pixels.copyOf(), width, height)
         }
+    }
+
+    private fun remapPixels(
+        pixels: IntArray,
+        srcW: Int,
+        srcH: Int,
+        dstW: Int,
+        dstH: Int,
+        mapCoord: (x: Int, y: Int) -> Pair<Int, Int>
+    ): Triple<IntArray, Int, Int> {
+        val out = IntArray(dstW * dstH)
+        for (y in 0 until srcH) {
+            for (x in 0 until srcW) {
+                val (dstX, dstY) = mapCoord(x, y)
+                out[dstY * dstW + dstX] = pixels[y * srcW + x]
+            }
+        }
+        return Triple(out, dstW, dstH)
     }
 
     /**

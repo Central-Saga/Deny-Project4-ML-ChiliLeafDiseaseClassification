@@ -28,7 +28,10 @@ class PredictionErrorsContractTest {
 
         for (row in rows) {
             assertEquals("Format baris: $row", 4, row.size)
-            val (fileName, actual, predicted, confidenceText) = row
+            val fileName = row[0]
+            val actual = row[1]
+            val predicted = row[2]
+            val confidenceText = row[3]
             assertTrue(fileName.endsWith(".jpg", ignoreCase = true))
             assertTrue("Label actual '$actual' tidak ada di labels.txt", actual in labels)
             assertTrue("Label predicted '$predicted' tidak ada di labels.txt", predicted in labels)
