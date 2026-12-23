@@ -191,4 +191,24 @@ class TestQualityAuditTest {
         assertTrue(toml.contains("com.google.devtools.ksp"))
         assertTrue(!appGradle.contains("ka" + "pt") && !rootGradle.contains("ka" + "pt"))
     }
+
+    @Test
+    fun ktlintDetektAndAllWarningsAsErrorsAreConfiguredWithoutBaseline() {
+        val androidRoot = AuditRepoFiles.repoFile("android-app")
+        val toml = File(androidRoot, "gradle/libs.versions.toml").readText()
+        val appGradle = AuditRepoFiles.appFile("build.gradle.kts").readText()
+        val detektConfig = File(androidRoot, "config/detekt/detekt.yml")
+        val baselineFiles = androidRoot.walkTopDown()
+            .onEnter { it.name != "build" && it.name != ".gradle" }
+            .filter { it.isFile && it.name.contains("baseline", ignoreCase = true) && it.extension == "xml" }
+            .toList()
+        val kotlinMain = mainSources.filter { it.extension == "kt" }
+
+        assertTrue(toml.contains("org.jlleitschuh.gradle.ktlint"))
+        assertTrue(toml.contains("io.gitlab.arturbosch.detekt"))
+        assertTrue(appGradle.contains("allWarningsAsErrors = true"))
+        assertTrue(detektConfig.isFile)
+        assertEquals(emptyList<String>(), baselineFiles.map { it.name })
+        assertEquals(0, countHits(kotlinMain, "!" + "!"))
+    }
 }

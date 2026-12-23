@@ -174,27 +174,21 @@ object ImageInputValidator {
         return sampleSize
     }
 
-    fun hasSupportedImageHeader(bytes: ByteArray): Boolean {
-        if (bytes.size >= JPEG_MAGIC.size &&
-            bytes[0] == JPEG_MAGIC[0] &&
-            bytes[1] == JPEG_MAGIC[1] &&
-            bytes[2] == JPEG_MAGIC[2]
-        ) {
-            return true
-        }
-        if (bytes.size >= PNG_MAGIC.size &&
+    fun hasSupportedImageHeader(bytes: ByteArray): Boolean =
+        hasJpegHeader(bytes) || hasPngHeader(bytes) || hasWebpHeader(bytes)
+
+    private fun hasJpegHeader(bytes: ByteArray): Boolean =
+        bytes.size >= JPEG_MAGIC.size &&
+            JPEG_MAGIC.indices.all { bytes[it] == JPEG_MAGIC[it] }
+
+    private fun hasPngHeader(bytes: ByteArray): Boolean =
+        bytes.size >= PNG_MAGIC.size &&
             PNG_MAGIC.indices.all { bytes[it] == PNG_MAGIC[it] }
-        ) {
-            return true
-        }
-        if (bytes.size >= 12 &&
+
+    private fun hasWebpHeader(bytes: ByteArray): Boolean =
+        bytes.size >= 12 &&
             WEBP_RIFF.indices.all { bytes[it] == WEBP_RIFF[it] } &&
             WEBP_TAG.indices.all { bytes[8 + it] == WEBP_TAG[it] }
-        ) {
-            return true
-        }
-        return false
-    }
 }
 
 /**

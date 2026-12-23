@@ -151,61 +151,13 @@ class InspectionViewModel @JvmOverloads constructor(
                         if (dequeued.compareAndSet(false, true)) {
                             queuedRequests.decrementAndGet()
                         }
-                        val currentActive = activeInferences.incrementAndGet()
-                        updatePeak(peakConcurrentInferences, currentActive)
-                        try {
-                            if (cleared.get() || latestRequestId.get() != requestId) return@withPermit
-
-                            when (val readResult = loader()) {
-                                is ImageReadResult.Empty -> {
-                                    if (!cleared.get() && latestRequestId.get() == requestId) {
-                                        _uiState.value = InspectionUiState.Error(
-                                            statusMessage = "Input gambar kosong",
-                                            detailMessage = readResult.reason
-                                        )
-                                    }
-                                    return@withPermit
-                                }
-                                is ImageReadResult.Failure -> {
-                                    if (!cleared.get() && latestRequestId.get() == requestId) {
-                                        _uiState.value = InspectionUiState.Error(
-                                            statusMessage = "Gagal melakukan prediksi",
-                                            detailMessage = readResult.userMessage
-                                        )
-                                    }
-                                    return@withPermit
-                                }
-                                is ImageReadResult.Success -> {
-                                    if (cleared.get() || latestRequestId.get() != requestId) return@withPermit
-                                    val prediction = classifyBlock(readResult.value)
-                                    if (cleared.get() || latestRequestId.get() != requestId) return@withPermit
-
-                                    val reportText = TreatmentAdvisor.formatPredictionReport(prediction)
-                                    val historySaved = runCatching {
-                                        historySaveBlock(prediction, readResult.value)
-                                    }.isSuccess
-
-                                    val statusMessage = if (historySaved) {
-                                        "Analisis berhasil diselesaikan"
-                                    } else {
-                                        "Analisis berhasil, tetapi riwayat gagal disimpan"
-                                    }
-
-                                    if (!cleared.get() && latestRequestId.get() == requestId) {
-                                        _uiState.value = InspectionUiState.Result(
-                                            bitmap = readResult.value as? Bitmap,
-                                            prediction = prediction,
-                                            reportText = reportText,
-                                            statusMessage = statusMessage,
-                                            historySaved = historySaved,
-                                            inputId = inputId
-                                        )
-                                    }
-                                }
-                            }
-                        } finally {
-                            activeInferences.decrementAndGet()
-                        }
+                        executeLockedClassification(
+                            requestId = requestId,
+                            inputId = inputId,
+                            loader = loader,
+                            classifyBlock = classifyBlock,
+                            historySaveBlock = historySaveBlock
+                        )
                     }
                 }
             } catch (ce: CancellationException) {
@@ -218,8 +170,8 @@ class InspectionViewModel @JvmOverloads constructor(
                     "Classification error: ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
                 )
                 diagnosticSink(redactedLog)
-                if (!cleared.get() && latestRequestId.get() == requestId) {
-                    _uiState.value = InspectionUiState.Error(
+                publishIfLatest(requestId) {
+                    InspectionUiState.Error(
                         statusMessage = "Gagal melakukan prediksi",
                         detailMessage = DiagnosticRedactor.sanitizeForUi(e)
                     )
@@ -228,6 +180,63 @@ class InspectionViewModel @JvmOverloads constructor(
         }
         activeJob = job
         return job
+    }
+
+    private suspend fun <T> executeLockedClassification(
+        requestId: Long,
+        inputId: String,
+        loader: suspend () -> ImageReadResult<T>,
+        classifyBlock: suspend (T) -> ChiliLeafClassifier.PredictionResult,
+        historySaveBlock: (ChiliLeafClassifier.PredictionResult, T) -> Any?
+    ) {
+        val currentActive = activeInferences.incrementAndGet()
+        updatePeak(peakConcurrentInferences, currentActive)
+        try {
+            if (!isLatestRequest(requestId)) return
+            when (val readResult = loader()) {
+                is ImageReadResult.Empty -> publishIfLatest(requestId) {
+                    InspectionUiState.Error("Input gambar kosong", readResult.reason)
+                }
+                is ImageReadResult.Failure -> publishIfLatest(requestId) {
+                    InspectionUiState.Error("Gagal melakukan prediksi", readResult.userMessage)
+                }
+                is ImageReadResult.Success -> {
+                    if (!isLatestRequest(requestId)) return
+                    val prediction = classifyBlock(readResult.value)
+                    if (!isLatestRequest(requestId)) return
+                    val reportText = TreatmentAdvisor.formatPredictionReport(prediction)
+                    val historySaved = runCatching {
+                        historySaveBlock(prediction, readResult.value)
+                    }.isSuccess
+                    val statusMessage = if (historySaved) {
+                        "Analisis berhasil diselesaikan"
+                    } else {
+                        "Analisis berhasil, tetapi riwayat gagal disimpan"
+                    }
+                    publishIfLatest(requestId) {
+                        InspectionUiState.Result(
+                            bitmap = readResult.value as? Bitmap,
+                            prediction = prediction,
+                            reportText = reportText,
+                            statusMessage = statusMessage,
+                            historySaved = historySaved,
+                            inputId = inputId
+                        )
+                    }
+                }
+            }
+        } finally {
+            activeInferences.decrementAndGet()
+        }
+    }
+
+    private fun isLatestRequest(requestId: Long): Boolean =
+        !cleared.get() && latestRequestId.get() == requestId
+
+    private inline fun publishIfLatest(requestId: Long, stateProvider: () -> InspectionUiState) {
+        if (isLatestRequest(requestId)) {
+            _uiState.value = stateProvider()
+        }
     }
 
     private fun updatePeak(target: AtomicInteger, candidate: Int) {

@@ -380,7 +380,7 @@ internal class SimpleJsonParser(private val input: String) {
 
     fun parseValue(): Any? {
         skipWhitespace()
-        if (pos >= input.length) throw IllegalArgumentException("Unexpected end of JSON")
+        require(pos < input.length) { "Unexpected end of JSON" }
         val value = when (val ch = input[pos]) {
             '{' -> parseObject()
             '[' -> parseArray()
@@ -404,8 +404,8 @@ internal class SimpleJsonParser(private val input: String) {
         }
         while (true) {
             skipWhitespace()
-            if (pos >= input.length || input[pos] != '"') {
-                throw IllegalArgumentException("Expected string key at $pos")
+            require(pos < input.length && input[pos] == '"') {
+                "Expected string key at $pos"
             }
             val key = parseString()
             skipWhitespace()
@@ -413,7 +413,7 @@ internal class SimpleJsonParser(private val input: String) {
             val value = parseValue()
             map[key] = value
             skipWhitespace()
-            if (pos >= input.length) throw IllegalArgumentException("Unterminated object")
+            require(pos < input.length) { "Unterminated object" }
             when (input[pos]) {
                 ',' -> pos++
                 '}' -> {
@@ -437,7 +437,7 @@ internal class SimpleJsonParser(private val input: String) {
             val element = parseValue()
             list.add(element)
             skipWhitespace()
-            if (pos >= input.length) throw IllegalArgumentException("Unterminated array")
+            require(pos < input.length) { "Unterminated array" }
             when (input[pos]) {
                 ',' -> pos++
                 ']' -> {
@@ -457,7 +457,7 @@ internal class SimpleJsonParser(private val input: String) {
             when (ch) {
                 '"' -> return sb.toString()
                 '\\' -> {
-                    if (pos >= input.length) throw IllegalArgumentException("Unterminated escape")
+                    require(pos < input.length) { "Unterminated escape" }
                     when (val esc = input[pos++]) {
                         '"' -> sb.append('"')
                         '\\' -> sb.append('\\')
@@ -468,8 +468,8 @@ internal class SimpleJsonParser(private val input: String) {
                         'r' -> sb.append('\r')
                         't' -> sb.append('\t')
                         'u' -> {
-                            if (pos + 4 > input.length) {
-                                throw IllegalArgumentException("Invalid unicode escape")
+                            require(pos + 4 <= input.length) {
+                                "Invalid unicode escape"
                             }
                             val hex = input.substring(pos, pos + 4)
                             sb.append(hex.toInt(16).toChar())
@@ -537,8 +537,8 @@ internal class SimpleJsonParser(private val input: String) {
     }
 
     private fun expectChar(expected: Char) {
-        if (pos >= input.length || input[pos] != expected) {
-            throw IllegalArgumentException("Expected '$expected' at $pos")
+        require(pos < input.length && input[pos] == expected) {
+            "Expected '$expected' at $pos"
         }
         pos++
     }
