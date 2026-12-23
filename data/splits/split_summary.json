@@ -9,30 +9,30 @@
     "group",
     "phash"
   ],
-  "total_samples": 1548,
-  "total_groups": 1443,
+  "total_samples": 1417,
+  "total_groups": 1352,
   "cross_split_group_overlap": 0,
   "cross_split_sha256_overlap": 0,
   "splits": {
     "train": {
       "path": "data/splits/train.csv",
-      "sha256": "da79390565314618f923b6ff5ccf2da6a829ff08b5f13de35e2ec32435819483",
-      "num_samples": 1136,
+      "sha256": "634d9b40ae140f9388ca50c796b93e550594c6ea94b585dd5e1b5b8ba4f7b82b",
+      "num_samples": 1018,
       "class_counts": {
-        "Anthracnose": 269,
-        "Cercospora Leaf Spot": 273,
-        "Fresh Leaf": 317,
-        "Leaf Curl Disease": 277
+        "Anthracnose": 225,
+        "Cercospora Leaf Spot": 233,
+        "Fresh Leaf": 285,
+        "Leaf Curl Disease": 275
       }
     },
     "val": {
       "path": "data/splits/val.csv",
-      "sha256": "fd5bb94278cf94a51985ea872a35b13495682998b3ad6cf112bccb75bdb08eab",
-      "num_samples": 207,
+      "sha256": "1cb116d33459299f8f07ea1c4adfb8cf357920ba3ea297c5c930d0177e5d3138",
+      "num_samples": 194,
       "class_counts": {
-        "Anthracnose": 44,
-        "Cercospora Leaf Spot": 49,
-        "Fresh Leaf": 61,
+        "Anthracnose": 41,
+        "Cercospora Leaf Spot": 43,
+        "Fresh Leaf": 57,
         "Leaf Curl Disease": 53
       }
     },
@@ -47,5 +47,7 @@
         "Leaf Curl Disease": 54
       }
     }
-  }
+  },
+  "cross_split_phash_near_dup_threshold": 8,
+  "cross_split_phash_near_dup_count": 0
 }
