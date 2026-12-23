@@ -1,17 +1,27 @@
-
-package com.example.chilileafdisease
+package com.example.chilileafdisease.ml
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.media.ExifInterface
+import com.example.chilileafdisease.domain.LeafClassifierEngine
+import com.example.chilileafdisease.domain.PredictionResult
 import com.google.ai.edge.litert.CompiledModel
+import com.google.ai.edge.litert.TensorBuffer
 import kotlin.math.min
 
-class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
+/**
+ * Implementasi [LeafClassifierEngine] berbasis LiteRT di lapisan `ml/`.
+ * Inisialisasi interpreter dilakukan secara *lazy* pada pemanggilan [classify] pertama
+ * agar injeksi Hilt di unit test JVM/Robolectric tidak memuat pustaka native secara eager.
+ */
+class ChiliLeafClassifier(
+    private val context: Context
+) : LeafClassifierEngine {
 
     companion object {
         internal const val MODEL_NAME = "model.tflite"
@@ -20,10 +30,6 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
         internal const val NUM_CHANNELS = 3
         internal const val NUM_CLASSES = 4
 
-        /**
-         * Memvalidasi daftar label hasil pembacaan `labels.txt`:
-         * tepat [NUM_CLASSES] label, tidak kosong, dan tidak duplikat.
-         */
         internal fun validateLabels(labels: List<String>): List<String> {
             require(labels.size == NUM_CLASSES) {
                 "Model membutuhkan tepat $NUM_CLASSES label, ditemukan ${labels.size}."
@@ -37,19 +43,12 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
             return labels
         }
 
-        /**
-         * Membaca isi `labels.txt` (satu label per baris, baris kosong diabaikan).
-         */
         internal fun parseLabels(rawText: String): List<String> {
             return rawText.lines()
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
         }
 
-        /**
-         * Memetakan vektor probabilitas output model ke label (argmax) beserta
-         * skor seluruh kelas. Tidak membutuhkan model sehingga dapat diuji di JVM.
-         */
         internal fun buildPrediction(
             labels: List<String>,
             probabilities: FloatArray
@@ -82,11 +81,6 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
             )
         }
 
-        /**
-         * Menghitung kotak tujuan letterbox (menjaga rasio aspek, rata tengah)
-         * untuk gambar `srcWidth x srcHeight` di kanvas `targetSize x targetSize`.
-         * Hasil: `[left, top, right, bottom]`.
-         */
         internal fun computeLetterboxRect(
             srcWidth: Int,
             srcHeight: Int,
@@ -109,11 +103,6 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
             )
         }
 
-        /**
-         * Mengubah piksel ARGB `targetSize x targetSize` menjadi tensor input
-         * Float32 NHWC berurutan R, G, B dengan rentang 0..255 (normalisasi
-         * MobileNetV2 dilakukan di dalam graf model).
-         */
         internal fun pixelsToInputTensor(
             pixels: IntArray,
             targetSize: Int = IMAGE_SIZE
@@ -132,32 +121,38 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
         }
     }
 
-    data class PredictionResult(
-        val label: String,
-        val confidence: Float,
-        val scores: Map<String, Float>
+    private data class RuntimeSession(
+        val labels: List<String>,
+        val model: CompiledModel,
+        val inputBuffers: List<TensorBuffer>,
+        val outputBuffers: List<TensorBuffer>
     )
 
-    private val labels = validateLabels(
-        parseLabels(
-            context.assets.open(LABELS_FILE)
-                .bufferedReader()
-                .use { it.readText() }
+    @Volatile
+    private var session: RuntimeSession? = null
+
+    @Synchronized
+    private fun getOrCreateSession(): RuntimeSession {
+        session?.let { return it }
+        val loadedLabels = validateLabels(
+            parseLabels(
+                context.assets.open(LABELS_FILE)
+                    .bufferedReader()
+                    .use { it.readText() }
+            )
         )
-    )
-
-    private val model = CompiledModel.create(
-        context.assets,
-        MODEL_NAME,
-        CompiledModel.Options.CPU
-    )
-
-    private val inputBuffers = model.createInputBuffers()
-    private val outputBuffers = model.createOutputBuffers()
-
-    init {
-        require(inputBuffers.size == 1 && outputBuffers.size == 1) {
+        val compiled = CompiledModel.create(
+            context.assets,
+            MODEL_NAME,
+            CompiledModel.Options.CPU
+        )
+        val inputs = compiled.createInputBuffers()
+        val outputs = compiled.createOutputBuffers()
+        require(inputs.size == 1 && outputs.size == 1) {
             "Model harus memiliki 1 input dan 1 output."
+        }
+        return RuntimeSession(loadedLabels, compiled, inputs, outputs).also {
+            session = it
         }
     }
 
@@ -166,10 +161,8 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
         bitmap: Bitmap,
         exifOrientation: Int
     ): PredictionResult {
-        val orientedBitmap = ExifOrientationHelper.applyExifOrientation(
-            bitmap,
-            exifOrientation
-        )
+        val activeSession = getOrCreateSession()
+        val orientedBitmap = orientBitmap(bitmap, exifOrientation)
         val input = try {
             preprocessImage(orientedBitmap)
         } finally {
@@ -178,16 +171,12 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
             }
         }
 
-        inputBuffers[0].writeFloat(input)
-        model.run(inputBuffers, outputBuffers)
+        activeSession.inputBuffers[0].writeFloat(input)
+        activeSession.model.run(activeSession.inputBuffers, activeSession.outputBuffers)
 
-        return buildPrediction(labels, outputBuffers[0].readFloat())
+        return buildPrediction(activeSession.labels, activeSession.outputBuffers[0].readFloat())
     }
 
-    /**
-     * Letterbox bitmap ke 224x224 berlatar putih (setara `ImageOps.pad` di
-     * notebook) lalu konversi ke tensor RGB Float32 0..255.
-     */
     internal fun preprocessImage(bitmap: Bitmap): FloatArray {
         require(bitmap.width > 0 && bitmap.height > 0) {
             "Ukuran gambar tidak valid."
@@ -227,8 +216,13 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
         val pixels = IntArray(IMAGE_SIZE * IMAGE_SIZE)
 
         resized.getPixels(
-            pixels, 0, IMAGE_SIZE,
-            0, 0, IMAGE_SIZE, IMAGE_SIZE
+            pixels,
+            0,
+            IMAGE_SIZE,
+            0,
+            0,
+            IMAGE_SIZE,
+            IMAGE_SIZE
         )
 
         resized.recycle()
@@ -236,9 +230,35 @@ class ChiliLeafClassifier(context: Context) : LeafClassifierEngine {
         return pixelsToInputTensor(pixels, IMAGE_SIZE)
     }
 
+    private fun orientBitmap(bitmap: Bitmap, exifOrientation: Int): Bitmap {
+        val matrix = Matrix()
+        var transformNeeded = true
+        when (exifOrientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postScale(-1f, 1f)
+                matrix.postRotate(90f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postScale(-1f, 1f)
+                matrix.postRotate(270f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            else -> transformNeeded = false
+        }
+        if (!transformNeeded) return bitmap
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+
+    @Synchronized
     override fun close() {
-        inputBuffers.forEach { it.close() }
-        outputBuffers.forEach { it.close() }
-        model.close()
+        val active = session ?: return
+        session = null
+        active.inputBuffers.forEach { it.close() }
+        active.outputBuffers.forEach { it.close() }
+        active.model.close()
     }
 }

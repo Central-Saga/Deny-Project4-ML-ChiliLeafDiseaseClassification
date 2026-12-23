@@ -1,17 +1,22 @@
-package com.example.chilileafdisease
+package com.example.chilileafdisease.ui
 
-import android.app.Application
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.media.ExifInterface
 import android.net.Uri
-import androidx.core.content.FileProvider
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import com.example.chilileafdisease.core.AppLogger
+import com.example.chilileafdisease.core.DiagnosticRedactor
+import com.example.chilileafdisease.core.DispatcherProvider
+import com.example.chilileafdisease.domain.CameraPhotoStorage
+import com.example.chilileafdisease.domain.HistoryStore
+import com.example.chilileafdisease.domain.ImageReadResult
+import com.example.chilileafdisease.domain.ImageSourceReader
+import com.example.chilileafdisease.domain.LeafClassifierEngine
+import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.domain.TreatmentAdvisor
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -22,17 +27,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayInputStream
-import java.io.File
-import java.util.concurrent.Executor
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import javax.inject.Inject
 
 /**
- * State UI eksplisit untuk layar inspeksi penyakit daun cabai ([MainActivity]).
+ * State UI eksplisit untuk layar inspeksi penyakit daun cabai ([InspectionScreen]).
  */
 sealed interface InspectionUiState {
     data object Idle : InspectionUiState
@@ -43,7 +44,7 @@ sealed interface InspectionUiState {
 
     data class Result(
         val bitmap: Bitmap?,
-        val prediction: ChiliLeafClassifier.PredictionResult,
+        val prediction: PredictionResult,
         val reportText: String,
         val statusMessage: String,
         val historySaved: Boolean,
@@ -57,31 +58,32 @@ sealed interface InspectionUiState {
 }
 
 /**
- * ViewModel yang mengelola state inspeksi ([InspectionUiState]), siklus hidup model
- * [ChiliLeafClassifier] (8,5 MB) agar tidak dimuat ulang saat rotasi layar, pemuatan bitmap
- * berorientasi EXIF, serta penyimpanan riwayat melalui [HistoryRepository].
+ * ViewModel MVVM murni (tanpa `Context`, `Activity`, `View`, atau objek kamera)
+ * yang mengelola state inspeksi ([InspectionUiState]), kebijakan *latest-wins* deterministik,
+ * pembatalan job lama, batas konkurensi, dan penyimpanan riwayat melalui [HistoryStore].
  */
-class InspectionViewModel @JvmOverloads constructor(
-    application: Application,
-    private val historyRepository: HistoryRepository = HistoryRepository.create(application),
-    private val backgroundExecutor: Executor = Executors.newSingleThreadExecutor(),
-    private val classifierFactory: (Context) -> LeafClassifierEngine = { ctx -> ChiliLeafClassifier(ctx) },
-    private val workerDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val diagnosticSink: (String) -> Unit = { msg ->
-        runCatching { android.util.Log.w("InspectionViewModel", msg) }
-    }
-) : AndroidViewModel(application) {
+@HiltViewModel
+class InspectionViewModel @Inject constructor(
+    private val historyStore: HistoryStore,
+    private val imageSourceReader: ImageSourceReader,
+    private val cameraPhotoStorage: CameraPhotoStorage,
+    private val classifierEngine: LeafClassifierEngine,
+    private val dispatcherProvider: DispatcherProvider,
+    private val appLogger: AppLogger
+) : ViewModel() {
 
     companion object {
         const val MAX_CONCURRENT_INFERENCES: Int = 1
         const val MAX_QUEUED_REQUESTS: Int = 1
     }
 
+    private val workerDispatcher: CoroutineDispatcher = dispatcherProvider.default
+
     private val _uiState = MutableStateFlow<InspectionUiState>(InspectionUiState.Idle)
     val uiState: StateFlow<InspectionUiState> = _uiState.asStateFlow()
 
     @Volatile
-    private var classifier: LeafClassifierEngine? = null
+    private var cachedEngine: LeafClassifierEngine? = null
 
     @Volatile
     var classifierLoadCount: Int = 0
@@ -111,9 +113,27 @@ class InspectionViewModel @JvmOverloads constructor(
 
     fun isViewModelCleared(): Boolean = cleared.get()
 
-    /**
-     * Mengembalikan layar inspeksi ke state awal [InspectionUiState.Idle] tanpa hasil lama.
-     */
+    fun createTempCameraUri(): Uri {
+        val photoUri = cameraPhotoStorage.createTempPhotoUri()
+        pendingCameraUri = photoUri
+        return photoUri
+    }
+
+    fun classifyImage(uri: Uri): Job {
+        return submitClassification(
+            inputId = uri.toString(),
+            loader = { imageSourceReader.readBitmap(uri) },
+            classifyBlock = { bitmap -> getOrCreateClassifier().classify(bitmap) },
+            historySaveBlock = { result, bitmap ->
+                historyStore.saveDetection(
+                    label = result.label,
+                    confidence = result.confidence.toDouble(),
+                    bitmap = bitmap
+                )
+            }
+        )
+    }
+
     fun resetToIdle() {
         latestRequestId.incrementAndGet()
         activeJob?.cancel()
@@ -122,16 +142,11 @@ class InspectionViewModel @JvmOverloads constructor(
         _uiState.value = InspectionUiState.Idle
     }
 
-    /**
-     * Pipeline klasifikasi asinkron deterministik dengan kebijakan latest-wins,
-     * pembatalan job lama, batas konkurensi [MAX_CONCURRENT_INFERENCES], dan
-     * sanitasi error/diagnostik. Dapat diuji penuh pada JVM tanpa Activity/LiteRT.
-     */
     fun <T> submitClassification(
         inputId: String,
         loader: suspend () -> ImageReadResult<T>,
-        classifyBlock: suspend (T) -> ChiliLeafClassifier.PredictionResult,
-        historySaveBlock: (ChiliLeafClassifier.PredictionResult, T) -> Any? = { _, _ -> Unit }
+        classifyBlock: suspend (T) -> PredictionResult,
+        historySaveBlock: (PredictionResult, T) -> Any? = { _, _ -> Unit }
     ): Job {
         if (cleared.get()) {
             return Job().apply { cancel() }
@@ -169,7 +184,7 @@ class InspectionViewModel @JvmOverloads constructor(
                 val redactedLog = DiagnosticRedactor.redact(
                     "Classification error: ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
                 )
-                diagnosticSink(redactedLog)
+                appLogger.warn("InspectionViewModel", redactedLog)
                 publishIfLatest(requestId) {
                     InspectionUiState.Error(
                         statusMessage = "Gagal melakukan prediksi",
@@ -186,8 +201,8 @@ class InspectionViewModel @JvmOverloads constructor(
         requestId: Long,
         inputId: String,
         loader: suspend () -> ImageReadResult<T>,
-        classifyBlock: suspend (T) -> ChiliLeafClassifier.PredictionResult,
-        historySaveBlock: (ChiliLeafClassifier.PredictionResult, T) -> Any?
+        classifyBlock: suspend (T) -> PredictionResult,
+        historySaveBlock: (PredictionResult, T) -> Any?
     ) {
         val currentActive = activeInferences.incrementAndGet()
         updatePeak(peakConcurrentInferences, currentActive)
@@ -247,37 +262,10 @@ class InspectionViewModel @JvmOverloads constructor(
         }
     }
 
-    /**
-     * Memulai proses pembacaan gambar, koreksi EXIF, inferensi TFLite, dan penyimpanan riwayat.
-     */
-    fun classifyImage(uri: Uri) {
-        _uiState.value = InspectionUiState.Loading("Memproses gambar...")
-
-        backgroundExecutor.execute {
-            runClassificationPipeline(
-                bitmapLoader = { loadBitmapFromUri(uri) },
-                classifyBlock = { bitmap ->
-                    val engine = getOrCreateClassifier()
-                    engine.classify(bitmap)
-                },
-                historySaveBlock = { result, bitmap ->
-                    historyRepository.saveDetection(
-                        label = result.label,
-                        confidence = result.confidence.toDouble(),
-                        bitmap = bitmap
-                    )
-                }
-            )
-        }
-    }
-
-    /**
-     * Pipeline klasifikasi yang dapat diuji secara deterministik pada unit test.
-     */
     internal fun <T> runClassificationPipeline(
         bitmapLoader: () -> T,
-        classifyBlock: (T) -> ChiliLeafClassifier.PredictionResult,
-        historySaveBlock: (ChiliLeafClassifier.PredictionResult, T) -> Any?
+        classifyBlock: (T) -> PredictionResult,
+        historySaveBlock: (PredictionResult, T) -> Any?
     ) {
         try {
             val loaded = bitmapLoader()
@@ -304,7 +292,7 @@ class InspectionViewModel @JvmOverloads constructor(
             val redactedLog = DiagnosticRedactor.redact(
                 "Classification pipeline error: ${e.javaClass.simpleName}: ${e.message.orEmpty()}"
             )
-            diagnosticSink(redactedLog)
+            appLogger.warn("InspectionViewModel", redactedLog)
             _uiState.value = InspectionUiState.Error(
                 statusMessage = "Gagal melakukan prediksi",
                 detailMessage = DiagnosticRedactor.sanitizeForUi(e)
@@ -312,9 +300,6 @@ class InspectionViewModel @JvmOverloads constructor(
         }
     }
 
-    /**
-     * Memperbarui state ketika pengguna membatalkan pemilihan galeri atau pengambilan foto.
-     */
     fun onActionCancelled(message: String) {
         val current = _uiState.value
         if (current is InspectionUiState.Result) {
@@ -327,9 +312,6 @@ class InspectionViewModel @JvmOverloads constructor(
         }
     }
 
-    /**
-     * Memperbarui state ketika kamera gagal dibuka.
-     */
     fun onCameraLaunchError(statusMessage: String, detailMessage: String) {
         pendingCameraUri = null
         _uiState.value = InspectionUiState.Error(
@@ -338,87 +320,13 @@ class InspectionViewModel @JvmOverloads constructor(
         )
     }
 
-    /**
-     * Membuat file sementara untuk hasil tangkapan kamera dan mengembalikan [Uri] FileProvider.
-     */
-    fun createTempCameraUri(context: Context): Uri {
-        val photoDirectory = File(context.cacheDir, "camera_images")
-        if (!photoDirectory.exists()) {
-            check(photoDirectory.mkdirs()) {
-                "Gagal membuat folder foto."
-            }
-        }
-        val photoFile = File.createTempFile("chili_leaf_", ".jpg", photoDirectory)
-        val photoUri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            photoFile
-        )
-        pendingCameraUri = photoUri
-        return photoUri
-    }
-
-    /**
-     * Mengambil instance [ChiliLeafClassifier] yang di-cache di dalam ViewModel
-     * sehingga rotasi layar tidak memicu pemuatan ulang model 8,5 MB.
-     */
     @Synchronized
     internal fun getOrCreateClassifier(): LeafClassifierEngine {
-        classifier?.let { return it }
-        return classifierFactory(getApplication<Application>().applicationContext).also {
-            classifier = it
+        cachedEngine?.let { return it }
+        return classifierEngine.also {
+            cachedEngine = it
             classifierLoadCount++
         }
-    }
-
-    /**
-     * Membaca gambar dari [Uri] (galeri maupun kamera) dengan downsampling aman
-     * dan koreksi orientasi EXIF ([ExifOrientationHelper.applyExifOrientation]).
-     */
-    private fun loadBitmapFromUri(uri: Uri): Bitmap {
-        val resolver = getApplication<Application>().contentResolver
-
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: error("Tidak dapat membuka file gambar.")
-
-        val exifOrientation = try {
-            ByteArrayInputStream(bytes).use { stream ->
-                val exif = ExifInterface(stream)
-                exif.getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL
-                )
-            }
-        } catch (_: Exception) {
-            ExifInterface.ORIENTATION_NORMAL
-        }
-
-        val bounds = BitmapFactory.Options().apply {
-            inJustDecodeBounds = true
-        }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-
-        require(bounds.outWidth > 0 && bounds.outHeight > 0) {
-            "Format gambar tidak didukung."
-        }
-
-        var sampleSize = 1
-        while (bounds.outWidth / sampleSize > 1024 || bounds.outHeight / sampleSize > 1024) {
-            sampleSize *= 2
-        }
-
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-
-        val decodedBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-            ?: error("Gagal membaca piksel gambar.")
-
-        return ExifOrientationHelper.applyExifOrientation(
-            decodedBitmap,
-            exifOrientation
-        )
     }
 
     internal fun clearForTest() {
@@ -431,16 +339,9 @@ class InspectionViewModel @JvmOverloads constructor(
         activeJob?.cancel()
         activeJob = null
         scope.cancel()
-        val engineToClose = classifier
-        classifier = null
-        if (backgroundExecutor is ExecutorService) {
-            backgroundExecutor.execute {
-                runCatching { engineToClose?.close() }
-            }
-            backgroundExecutor.shutdown()
-        } else {
-            runCatching { engineToClose?.close() }
-        }
+        val engineToClose = cachedEngine
+        cachedEngine = null
+        runCatching { engineToClose?.close() }
         super.onCleared()
     }
 }

@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.chilileafdisease.data.ExifOrientationHelper
+import com.example.chilileafdisease.ml.ChiliLeafClassifier
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

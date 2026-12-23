@@ -211,4 +211,50 @@ class TestQualityAuditTest {
         assertEquals(emptyList<String>(), baselineFiles.map { it.name })
         assertEquals(0, countHits(kotlinMain, "!" + "!"))
     }
+
+    @Test
+    fun mvvmSixPackagesAndLayerBoundariesAreEnforced() {
+        val pkgRoot = AuditRepoFiles.appFile("src/main/java/com/example/chilileafdisease")
+        val requiredPackages = listOf("ui", "domain", "data", "ml", "di", "core")
+        val pkgFiles = requiredPackages.associateWith { pkg ->
+            File(pkgRoot, pkg).walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        }
+        for (pkg in requiredPackages) {
+            assertTrue("Paket $pkg/ harus non-kosong", pkgFiles[pkg].orEmpty().isNotEmpty())
+        }
+
+        fun importsFor(pkg: String): List<String> = pkgFiles[pkg].orEmpty().flatMap { file ->
+            file.readLines().filter { it.trim().startsWith("import ") }
+        }
+
+        val uiImports = importsFor("ui")
+        val domainImports = importsFor("domain")
+        val dataImports = importsFor("data")
+        val mlImports = importsFor("ml")
+        val coreImports = importsFor("core")
+
+        assertTrue(uiImports.none { it.contains(".data.") || it.contains(".ml.") || it.contains("litert") })
+        assertTrue(domainImports.none { it.contains(".ui.") || it.contains(".data.") || it.contains(".ml.") || it.contains(".di.") || it.contains("litert") })
+        assertTrue(dataImports.none { it.contains(".ui.") || it.contains(".ml.") || it.contains(".di.") })
+        assertTrue(mlImports.none { it.contains(".ui.") || it.contains(".data.") || it.contains(".di.") })
+        assertTrue(coreImports.none { it.contains(".ui.") || it.contains(".domain.") || it.contains(".data.") || it.contains(".ml.") || it.contains(".di.") })
+
+        val kotlinMain = mainSources.filter { it.extension == "kt" }
+        assertEquals(0, countHits(kotlinMain, "mutable" + "StateOf"))
+
+        val uiText = pkgFiles["ui"].orEmpty().joinToString("\n") { it.readText() }
+        val viewModels = pkgFiles["ui"].orEmpty().filter { it.name.endsWith("ViewModel.kt") }
+        val screens = pkgFiles["ui"].orEmpty().filter { it.name.endsWith("Screen.kt") }
+        assertEquals(4, viewModels.size)
+        assertEquals(4, screens.size)
+        for (vm in viewModels) {
+            val content = vm.readText()
+            assertTrue(vm.name, content.contains("@HiltViewModel"))
+            assertTrue(vm.name, content.contains("StateFlow<"))
+            assertTrue(vm.name, !content.contains("android.content.Context"))
+            assertTrue(vm.name, !content.contains("android.app.Activity"))
+            assertTrue(vm.name, !content.contains("android.view.View"))
+        }
+        assertTrue(uiText.contains("collectAsStateWithLifecycle()"))
+    }
 }

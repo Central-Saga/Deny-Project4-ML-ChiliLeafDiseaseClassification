@@ -1,14 +1,52 @@
-package com.example.chilileafdisease
+package com.example.chilileafdisease.domain
 
 import java.util.Locale
 
+data class DiseaseGuideItem(
+    val id: String,
+    val title: String,
+    val badge: String,
+    val summary: String,
+    val advice: String
+)
+
 /**
  * Formatter laporan hasil prediksi dan panduan penanganan awal penyakit daun cabai.
- * Digunakan bersama oleh layar inspeksi ([InspectionViewModel]) dan layar riwayat ([HistoryActivity]).
  */
 object TreatmentAdvisor {
 
-    fun formatPredictionReport(result: ChiliLeafClassifier.PredictionResult): String {
+    fun getDiseaseGuides(): List<DiseaseGuideItem> = listOf(
+        DiseaseGuideItem(
+            id = "fresh_leaf",
+            title = "Fresh Leaf",
+            badge = "Sehat",
+            summary = "Daun berwarna hijau merata, permukaan halus tanpa bercak nekrotik atau keriting abnormal.",
+            advice = getShortAdvice("Fresh Leaf")
+        ),
+        DiseaseGuideItem(
+            id = "leaf_curl",
+            title = "Leaf Curl Disease",
+            badge = "Penyakit",
+            summary = "Daun menggulung atau mengeriting ke atas/bawah, sering disertai kerdil dan serangan hama pengisap.",
+            advice = getShortAdvice("Leaf Curl Disease")
+        ),
+        DiseaseGuideItem(
+            id = "cercospora",
+            title = "Cercospora Leaf Spot",
+            badge = "Penyakit",
+            summary = "Bercak melingkar cokelat dengan pusat keabu-abuan (mata katak) yang dapat menyebabkan daun menguning dan gugur.",
+            advice = getShortAdvice("Cercospora Leaf Spot")
+        ),
+        DiseaseGuideItem(
+            id = "anthracnose",
+            title = "Anthracnose",
+            badge = "Penyakit",
+            summary = "Bercak gelap meluas dengan tepi jelas yang berisiko menyebar cepat pada kondisi lembap tinggi.",
+            advice = getShortAdvice("Anthracnose")
+        )
+    )
+
+    fun formatPredictionReport(result: PredictionResult): String {
         val confidence = String.format(
             Locale.getDefault(),
             "%.2f",

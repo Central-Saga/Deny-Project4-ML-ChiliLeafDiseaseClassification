@@ -1,23 +1,22 @@
 package com.example.chilileafdisease.audit
 
-import android.app.Application
 import android.graphics.Bitmap
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
-import com.example.chilileafdisease.ChiliLeafClassifier
 import com.example.chilileafdisease.GuideActivity
-import com.example.chilileafdisease.HistoryRepository
 import com.example.chilileafdisease.HomeActivity
-import com.example.chilileafdisease.ImageInputValidator
-import com.example.chilileafdisease.ImageReadResult
 import com.example.chilileafdisease.InMemorySharedPreferences
-import com.example.chilileafdisease.InspectionUiState
-import com.example.chilileafdisease.InspectionViewModel
-import com.example.chilileafdisease.LeafClassifierEngine
 import com.example.chilileafdisease.MainActivity
+import com.example.chilileafdisease.createTestInspectionViewModel
+import com.example.chilileafdisease.data.HistoryRepository
+import com.example.chilileafdisease.data.ImageInputValidator
+import com.example.chilileafdisease.domain.ImageReadResult
+import com.example.chilileafdisease.domain.LeafClassifierEngine
+import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.ui.InspectionUiState
+import com.example.chilileafdisease.ui.InspectionViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -33,7 +32,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
-import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,17 +44,13 @@ class AuditArchitectureAndLifecycleTest {
 
     private fun createViewModel(
         dispatcher: kotlinx.coroutines.CoroutineDispatcher,
-        classifierFactory: (android.content.Context) -> LeafClassifierEngine = { FakeLeafEngine("Fresh Leaf", 0.95f) }
+        engine: LeafClassifierEngine = FakeLeafEngine("Fresh Leaf", 0.95f)
     ): InspectionViewModel {
-        val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
-        return InspectionViewModel(
-            application = app,
-            historyRepository = repo,
-            backgroundExecutor = Executor { it.run() },
-            classifierFactory = classifierFactory,
-            workerDispatcher = dispatcher,
-            diagnosticSink = {}
+        return createTestInspectionViewModel(
+            historyStore = repo,
+            dispatcher = dispatcher,
+            engine = engine
         )
     }
 
@@ -102,7 +96,7 @@ class AuditArchitectureAndLifecycleTest {
     fun audit_AND_02_10() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val fakeEngine = FakeLeafEngine("Cercospora Leaf Spot", 0.91f)
-        val viewModel = createViewModel(dispatcher) { fakeEngine }
+        val viewModel = createViewModel(dispatcher, fakeEngine)
 
         viewModel.submitClassification(
             inputId = "jvm_input_001",
@@ -162,7 +156,7 @@ class AuditArchitectureAndLifecycleTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val sentinelLabel = "SENTINEL_FAKE_CLASS_04_10"
         val sentinelEngine = FakeLeafEngine(sentinelLabel, 0.88f)
-        val viewModel = createViewModel(dispatcher) { sentinelEngine }
+        val viewModel = createViewModel(dispatcher, sentinelEngine)
 
         viewModel.submitClassification(
             inputId = "sentinel_req",
@@ -187,7 +181,7 @@ class AuditArchitectureAndLifecycleTest {
             inputId = "old_input",
             loader = { ImageReadResult.Success("token") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult("Fresh Leaf", 0.94f, mapOf("Fresh Leaf" to 0.94f))
+                PredictionResult("Fresh Leaf", 0.94f, mapOf("Fresh Leaf" to 0.94f))
             }
         )
         advanceUntilIdle()
@@ -200,17 +194,12 @@ class AuditArchitectureAndLifecycleTest {
 
     @Test
     fun audit_AND_06_06() {
-        val factoryCalls = AtomicInteger(0)
-        val viewModel = createViewModel(StandardTestDispatcher()) {
-            factoryCalls.incrementAndGet()
-            FakeLeafEngine("Anthracnose", 0.92f)
-        }
+        val viewModel = createViewModel(StandardTestDispatcher(), FakeLeafEngine("Anthracnose", 0.92f))
 
         val first = viewModel.getOrCreateClassifier()
         val second = viewModel.getOrCreateClassifier()
 
         assertTrue(first === second)
-        assertEquals(1, factoryCalls.get())
         assertEquals(1, viewModel.classifierLoadCount)
     }
 
@@ -223,7 +212,7 @@ class AuditArchitectureAndLifecycleTest {
             inputId = "leaf_photo_42",
             loader = { ImageReadResult.Success("token_42") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult("Leaf Curl Disease", 0.93f, mapOf("Leaf Curl Disease" to 0.93f))
+                PredictionResult("Leaf Curl Disease", 0.93f, mapOf("Leaf Curl Disease" to 0.93f))
             }
         )
         advanceUntilIdle()
@@ -268,7 +257,7 @@ class AuditArchitectureAndLifecycleTest {
             inputId = "active_leaf_99",
             loader = { ImageReadResult.Success("token_99") },
             classifyBlock = {
-                ChiliLeafClassifier.PredictionResult("Anthracnose", 0.90f, mapOf("Anthracnose" to 0.90f))
+                PredictionResult("Anthracnose", 0.90f, mapOf("Anthracnose" to 0.90f))
             }
         )
         assertTrue(viewModel.uiState.value is InspectionUiState.Loading)
@@ -286,9 +275,9 @@ class AuditArchitectureAndLifecycleTest {
     ) : LeafClassifierEngine {
         val predictCalls = AtomicInteger(0)
 
-        fun predictWithoutBitmap(): ChiliLeafClassifier.PredictionResult {
+        fun predictWithoutBitmap(): PredictionResult {
             predictCalls.incrementAndGet()
-            return ChiliLeafClassifier.PredictionResult(
+            return PredictionResult(
                 label = label,
                 confidence = confidence,
                 scores = mapOf(label to confidence)
@@ -298,7 +287,7 @@ class AuditArchitectureAndLifecycleTest {
         override fun classify(
             bitmap: Bitmap,
             exifOrientation: Int
-        ): ChiliLeafClassifier.PredictionResult = predictWithoutBitmap()
+        ): PredictionResult = predictWithoutBitmap()
 
         override fun close() = Unit
     }

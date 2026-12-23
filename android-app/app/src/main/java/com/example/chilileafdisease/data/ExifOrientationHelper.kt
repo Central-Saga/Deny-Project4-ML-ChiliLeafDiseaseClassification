@@ -1,4 +1,4 @@
-package com.example.chilileafdisease
+package com.example.chilileafdisease.data
 
 import android.content.ContentResolver
 import android.graphics.Bitmap
@@ -9,8 +9,7 @@ import kotlin.math.min
 
 /**
  * Helper untuk membaca dan menerapkan koreksi orientasi EXIF (setara dengan
- * `PIL.ImageOps.exif_transpose` pada pipeline training Python) sebelum gambar
- * dikirim ke model TFLite maupun disimpan ke riwayat deteksi.
+ * `PIL.ImageOps.exif_transpose` pada pipeline training Python).
  */
 object ExifOrientationHelper {
 
@@ -23,10 +22,6 @@ object ExifOrientationHelper {
             get() = rotationDegrees != 0f || flipHorizontal || flipVertical
     }
 
-    /**
-     * Memetakan konstanta `ExifInterface.TAG_ORIENTATION` ke spesifikasi rotasi dan flip
-     * sesuai standar EXIF 2.3 dan `PIL.ImageOps.exif_transpose`.
-     */
     fun getTransformSpec(exifOrientation: Int): TransformSpec {
         return when (exifOrientation) {
             ExifInterface.ORIENTATION_FLIP_HORIZONTAL ->
@@ -59,9 +54,6 @@ object ExifOrientationHelper {
         }
     }
 
-    /**
-     * Menghitung dimensi gambar setelah koreksi orientasi EXIF diterapkan.
-     */
     fun computeTransformedDimensions(
         width: Int,
         height: Int,
@@ -78,9 +70,6 @@ object ExifOrientationHelper {
         }
     }
 
-    /**
-     * Membaca nilai `ExifInterface.TAG_ORIENTATION` dari URI gambar (kamera maupun galeri).
-     */
     fun readExifOrientation(
         contentResolver: ContentResolver,
         uri: Uri
@@ -96,10 +85,6 @@ object ExifOrientationHelper {
         }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
     }
 
-    /**
-     * Menerapkan koreksi orientasi EXIF menggunakan `bitmap.copy` dan `Matrix.postRotate`
-     * (serta `postScale` bila terdapat flip) agar orientasi bitmap sesuai objek asli.
-     */
     fun applyExifOrientation(
         bitmap: Bitmap,
         exifOrientation: Int
@@ -150,10 +135,6 @@ object ExifOrientationHelper {
         return transformed
     }
 
-    /**
-     * Transformasi piksel 2D murni (pure Kotlin) yang ekuivalen dengan `applyExifOrientation`
-     * dan `PIL.ImageOps.exif_transpose` untuk verifikasi paritas pada unit test JVM.
-     */
     fun transposePixels2D(
         pixels: IntArray,
         width: Int,
@@ -212,10 +193,6 @@ object ExifOrientationHelper {
         return Triple(out, dstW, dstH)
     }
 
-    /**
-     * Letterbox aspect-ratio-preserving ke `targetSize x targetSize` dengan padding putih
-     * `(255, 255, 255)` menghasilkan array RGB Float32 `[0..255]` untuk verifikasi paritas.
-     */
     fun letterboxToRgbFloatArray(
         pixels: IntArray,
         srcWidth: Int,

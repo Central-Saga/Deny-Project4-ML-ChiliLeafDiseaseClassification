@@ -1,5 +1,6 @@
 package com.example.chilileafdisease
 
+import com.example.chilileafdisease.ml.ChiliLeafClassifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

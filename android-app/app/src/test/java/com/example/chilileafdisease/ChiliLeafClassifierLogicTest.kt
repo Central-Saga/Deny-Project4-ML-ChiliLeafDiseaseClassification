@@ -1,5 +1,7 @@
 package com.example.chilileafdisease
 
+import com.example.chilileafdisease.data.ExifOrientationHelper
+import com.example.chilileafdisease.ml.ChiliLeafClassifier
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows

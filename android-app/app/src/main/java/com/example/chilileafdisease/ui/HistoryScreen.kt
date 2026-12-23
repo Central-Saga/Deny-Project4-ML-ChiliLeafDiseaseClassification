@@ -1,0 +1,307 @@
+package com.example.chilileafdisease.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.chilileafdisease.domain.HistoryRecord
+import com.example.chilileafdisease.domain.NavigationGuard
+import com.example.chilileafdisease.domain.TreatmentAdvisor
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun HistoryScreen(
+    viewModel: HistoryViewModel,
+    onStartDetect: () -> Unit,
+    onStatusMessage: (String) -> Unit,
+    onNavigate: (NavigationGuard.Route) -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val ready = uiState as HistoryUiState.Ready
+
+    LaunchedEffect(ready.statusMessage) {
+        val message = ready.statusMessage
+        if (message != null) {
+            onStatusMessage(message)
+            viewModel.clearStatusMessage()
+        }
+    }
+
+    HistoryScreenContent(
+        uiState = ready,
+        resolvePhoto = { name -> viewModel.loadThumbnail(name) },
+        onToggleExpanded = { key -> viewModel.toggleExpanded(key) },
+        onRequestClear = { viewModel.requestClearConfirmation() },
+        onDismissClear = { viewModel.dismissClearConfirmation() },
+        onConfirmClear = { viewModel.confirmClearHistory() },
+        onStartDetect = onStartDetect,
+        onNavigate = onNavigate
+    )
+}
+
+@Composable
+fun HistoryScreenContent(
+    uiState: HistoryUiState.Ready,
+    resolvePhoto: (String) -> Bitmap?,
+    onToggleExpanded: (String) -> Unit,
+    onRequestClear: () -> Unit,
+    onDismissClear: () -> Unit,
+    onConfirmClear: () -> Unit,
+    onStartDetect: () -> Unit,
+    onNavigate: (NavigationGuard.Route) -> Unit
+) {
+    val dateFormat = remember {
+        SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.forLanguageTag("id-ID"))
+    }
+
+    if (uiState.showClearConfirmation) {
+        AlertDialog(
+            onDismissRequest = onDismissClear,
+            title = { Text("Hapus Semua Riwayat?") },
+            text = {
+                Text("Semua catatan beserta foto hasil scan yang disimpan aplikasi akan dihapus. Tindakan ini tidak dapat dibatalkan.")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmClear) {
+                    Text("Hapus", color = ChiliColors.StatusDanger, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissClear) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    Scaffold(
+        containerColor = ChiliColors.SurfaceBackground,
+        bottomBar = {
+            ChiliBottomNavigationBar(
+                activeRoute = NavigationGuard.Route.HISTORY,
+                onNavigate = onNavigate
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
+        ) {
+            ChiliTopBrandingHeader(
+                subtitle = "Riwayat Analisis Daun",
+                badgeText = "${uiState.records.size} Catatan"
+            )
+
+            if (uiState.records.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = ChiliColors.SurfaceCard,
+                    border = BorderStroke(1.dp, ChiliColors.CardBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Belum Ada Riwayat Deteksi",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChiliColors.TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Hasil klasifikasi daun cabai yang telah dianalisis akan muncul secara otomatis di sini.",
+                            fontSize = 13.sp,
+                            color = ChiliColors.TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Button(
+                            onClick = onStartDetect,
+                            modifier = Modifier.semantics { contentDescription = "Mulai Deteksi" },
+                            colors = ButtonDefaults.buttonColors(containerColor = ChiliColors.BrandPrimary)
+                        ) {
+                            Text("Mulai Deteksi", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        uiState.records,
+                        key = { "${it.timestamp}_${it.photoFileName}_${it.label}" }
+                    ) { record ->
+                        val recordKey = "${record.timestamp}_${record.photoFileName}_${record.label}"
+                        HistoryRecordCard(
+                            record = record,
+                            expanded = recordKey in uiState.expandedKeys,
+                            onToggle = { onToggleExpanded(recordKey) },
+                            dateText = if (record.timestamp > 0L) {
+                                dateFormat.format(Date(record.timestamp))
+                            } else {
+                                "Tanggal tidak tersedia"
+                            },
+                            thumbnail = remember(record.photoFileName) {
+                                resolvePhoto(record.photoFileName)
+                            }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onRequestClear,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .semantics { contentDescription = "Hapus Semua Riwayat" },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, ChiliColors.StatusDanger)
+                ) {
+                    Text(
+                        text = "Hapus Semua Riwayat",
+                        color = ChiliColors.StatusDanger,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRecordCard(
+    record: HistoryRecord,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    dateText: String,
+    thumbnail: Bitmap?
+) {
+    val confidenceText = String.format(Locale.getDefault(), "%.2f%%", record.confidence * 100)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Hasil deteksi ${record.label}, confidence $confidenceText" }
+            .clickable(onClick = onToggle),
+        shape = RoundedCornerShape(18.dp),
+        color = ChiliColors.SurfaceCard,
+        border = BorderStroke(1.dp, ChiliColors.CardBorder),
+        shadowElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(ChiliColors.BrandPrimaryLight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (thumbnail != null) {
+                        Image(
+                            bitmap = thumbnail.asImageBitmap(),
+                            contentDescription = "Foto daun hasil scan ${record.label}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = "Foto",
+                            fontSize = 11.sp,
+                            color = ChiliColors.BrandPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = record.label,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChiliColors.TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = dateText,
+                        fontSize = 12.sp,
+                        color = ChiliColors.TextSecondary
+                    )
+                }
+                Text(
+                    text = confidenceText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ChiliColors.BrandPrimary
+                )
+            }
+
+            if (expanded) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = ChiliColors.Divider
+                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = ChiliColors.BrandPrimaryLight,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = TreatmentAdvisor.getShortAdvice(record.label),
+                        fontSize = 13.sp,
+                        color = ChiliColors.TextPrimary,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+        }
+    }
+}
