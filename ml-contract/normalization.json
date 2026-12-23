@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "preprocessing_version": "1.0.0",
+  "modality": "image",
+  "color_space": "RGB",
+  "layout": "NHWC",
+  "input_size": [
+    224,
+    224
+  ],
+  "channels": 3,
+  "dtype": "float32",
+  "exif_orientation": "exif_transpose",
+  "resize_method": "bilinear",
+  "crop_policy": "letterbox_pad_white",
+  "pad_color": [
+    255,
+    255,
+    255
+  ],
+  "pixel_range": [
+    0.0,
+    255.0
+  ],
+  "mean": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "std": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "scale": 1.0,
+  "formula": "(pixel_rgb_float32 * scale - mean) / std",
+  "in_graph_rescaling": {
+    "enabled": true,
+    "layer_name": "rescaling",
+    "scale": 0.0078431,
+    "offset": -1.0,
+    "effective_mean": [
+      127.5,
+      127.5,
+      127.5
+    ],
+    "effective_std": [
+      127.5,
+      127.5,
+      127.5
+    ],
+    "output_range": [
+      -1.0,
+      1.0
+    ]
+  },
+  "steps": [
+    "exif_transpose",
+    "decode_rgb",
+    "letterbox_pad_224_white",
+    "to_float32",
+    "normalize_mean_std"
+  ],
+  "order": [
+    "exif_transpose",
+    "decode_rgb",
+    "letterbox_pad_224_white",
+    "to_float32",
+    "normalize_mean_std"
+  ]
+}

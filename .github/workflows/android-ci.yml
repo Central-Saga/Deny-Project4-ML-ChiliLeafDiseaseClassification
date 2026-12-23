@@ -114,6 +114,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install minimal pinned deps
-        run: pip install pandas==2.2.3 numpy==2.1.3 Pillow==11.3.0
-      - name: Run ML unit tests
-        run: python -m unittest discover -s ml/tests -v
+        run: pip install -r ml/requirements-eval.txt pandas==2.2.3
+      - name: Verify standalone ml.evaluate CLI
+        run: python -m ml.evaluate --model ml-contract/model.tflite --split test --out /tmp/pred.csv
+      - name: Run ML & Contract unit tests
+        run: |
+          python -m unittest discover -s ml/tests -v
+          python -m unittest discover -s tests -p "test_*.py" -v

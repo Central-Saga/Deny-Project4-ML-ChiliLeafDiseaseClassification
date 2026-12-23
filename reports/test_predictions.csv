@@ -1,0 +1,206 @@
+id,label,pred,score
+chili_test_0001,Anthracnose,Anthracnose,0.5913274
+chili_test_0002,Anthracnose,Anthracnose,0.4837351
+chili_test_0003,Anthracnose,Fresh Leaf,0.8189582
+chili_test_0004,Anthracnose,Cercospora Leaf Spot,0.5462357
+chili_test_0005,Anthracnose,Cercospora Leaf Spot,0.6959756
+chili_test_0006,Anthracnose,Anthracnose,0.8652440
+chili_test_0007,Anthracnose,Anthracnose,0.7347518
+chili_test_0008,Anthracnose,Anthracnose,0.8461750
+chili_test_0009,Anthracnose,Anthracnose,0.5611544
+chili_test_0010,Anthracnose,Anthracnose,0.6331680
+chili_test_0011,Anthracnose,Cercospora Leaf Spot,0.7523530
+chili_test_0012,Anthracnose,Cercospora Leaf Spot,0.5407465
+chili_test_0013,Anthracnose,Anthracnose,0.7709082
+chili_test_0014,Anthracnose,Anthracnose,0.7796152
+chili_test_0015,Anthracnose,Anthracnose,0.8817385
+chili_test_0016,Anthracnose,Anthracnose,0.6455507
+chili_test_0017,Anthracnose,Anthracnose,0.8687456
+chili_test_0018,Anthracnose,Anthracnose,0.7825227
+chili_test_0019,Anthracnose,Anthracnose,0.9496214
+chili_test_0020,Anthracnose,Anthracnose,0.5970795
+chili_test_0021,Anthracnose,Cercospora Leaf Spot,0.9834689
+chili_test_0022,Anthracnose,Anthracnose,0.7134407
+chili_test_0023,Anthracnose,Cercospora Leaf Spot,0.8436759
+chili_test_0024,Anthracnose,Anthracnose,0.7049437
+chili_test_0025,Anthracnose,Anthracnose,0.9905319
+chili_test_0026,Anthracnose,Anthracnose,0.9607790
+chili_test_0027,Anthracnose,Anthracnose,0.7865600
+chili_test_0028,Anthracnose,Anthracnose,0.8997176
+chili_test_0029,Anthracnose,Anthracnose,0.8037152
+chili_test_0030,Anthracnose,Anthracnose,0.6751040
+chili_test_0031,Anthracnose,Cercospora Leaf Spot,0.5095482
+chili_test_0032,Anthracnose,Anthracnose,0.9212151
+chili_test_0033,Anthracnose,Anthracnose,0.9316344
+chili_test_0034,Anthracnose,Anthracnose,0.9722969
+chili_test_0035,Anthracnose,Anthracnose,0.9723074
+chili_test_0036,Anthracnose,Anthracnose,0.9016281
+chili_test_0037,Anthracnose,Anthracnose,0.9500985
+chili_test_0038,Anthracnose,Anthracnose,0.9243136
+chili_test_0039,Anthracnose,Anthracnose,0.9334234
+chili_test_0040,Cercospora Leaf Spot,Cercospora Leaf Spot,0.7466001
+chili_test_0041,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9224048
+chili_test_0042,Cercospora Leaf Spot,Cercospora Leaf Spot,0.7004000
+chili_test_0043,Cercospora Leaf Spot,Cercospora Leaf Spot,0.6842693
+chili_test_0044,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9749849
+chili_test_0045,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9912658
+chili_test_0046,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9649375
+chili_test_0047,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9649478
+chili_test_0048,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9778354
+chili_test_0049,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9988527
+chili_test_0050,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9992569
+chili_test_0051,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9964905
+chili_test_0052,Cercospora Leaf Spot,Cercospora Leaf Spot,0.8195266
+chili_test_0053,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9842752
+chili_test_0054,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9047489
+chili_test_0055,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9927019
+chili_test_0056,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9770526
+chili_test_0057,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9921967
+chili_test_0058,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9899493
+chili_test_0059,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9184960
+chili_test_0060,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9512852
+chili_test_0061,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9163128
+chili_test_0062,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9983991
+chili_test_0063,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9203456
+chili_test_0064,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9802576
+chili_test_0065,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9919832
+chili_test_0066,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9848675
+chili_test_0067,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9709622
+chili_test_0068,Cercospora Leaf Spot,Cercospora Leaf Spot,0.8937135
+chili_test_0069,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9485764
+chili_test_0070,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9747798
+chili_test_0071,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9985691
+chili_test_0072,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9918771
+chili_test_0073,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9756610
+chili_test_0074,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9936824
+chili_test_0075,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9857119
+chili_test_0076,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9116156
+chili_test_0077,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9590027
+chili_test_0078,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9323409
+chili_test_0079,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9808995
+chili_test_0080,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9919432
+chili_test_0081,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9833142
+chili_test_0082,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9877173
+chili_test_0083,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9790857
+chili_test_0084,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9799237
+chili_test_0085,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9986165
+chili_test_0086,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9772099
+chili_test_0087,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9790714
+chili_test_0088,Cercospora Leaf Spot,Cercospora Leaf Spot,0.6808664
+chili_test_0089,Cercospora Leaf Spot,Cercospora Leaf Spot,0.9993886
+chili_test_0090,Fresh Leaf,Fresh Leaf,0.9892364
+chili_test_0091,Fresh Leaf,Fresh Leaf,0.9793004
+chili_test_0092,Fresh Leaf,Fresh Leaf,0.7949280
+chili_test_0093,Fresh Leaf,Fresh Leaf,0.6940554
+chili_test_0094,Fresh Leaf,Fresh Leaf,0.8614644
+chili_test_0095,Fresh Leaf,Fresh Leaf,0.9907590
+chili_test_0096,Fresh Leaf,Fresh Leaf,0.8636270
+chili_test_0097,Fresh Leaf,Cercospora Leaf Spot,0.4239702
+chili_test_0098,Fresh Leaf,Fresh Leaf,0.8190390
+chili_test_0099,Fresh Leaf,Fresh Leaf,0.9911931
+chili_test_0100,Fresh Leaf,Fresh Leaf,0.9711358
+chili_test_0101,Fresh Leaf,Fresh Leaf,0.9663677
+chili_test_0102,Fresh Leaf,Fresh Leaf,0.9458522
+chili_test_0103,Fresh Leaf,Fresh Leaf,0.9978490
+chili_test_0104,Fresh Leaf,Fresh Leaf,0.9970118
+chili_test_0105,Fresh Leaf,Fresh Leaf,0.9790146
+chili_test_0106,Fresh Leaf,Fresh Leaf,0.8938163
+chili_test_0107,Fresh Leaf,Fresh Leaf,0.8481781
+chili_test_0108,Fresh Leaf,Fresh Leaf,0.9958596
+chili_test_0109,Fresh Leaf,Fresh Leaf,0.9582998
+chili_test_0110,Fresh Leaf,Fresh Leaf,0.9957963
+chili_test_0111,Fresh Leaf,Fresh Leaf,0.9988841
+chili_test_0112,Fresh Leaf,Fresh Leaf,0.9960676
+chili_test_0113,Fresh Leaf,Fresh Leaf,0.9513504
+chili_test_0114,Fresh Leaf,Fresh Leaf,0.9876729
+chili_test_0115,Fresh Leaf,Fresh Leaf,0.7946144
+chili_test_0116,Fresh Leaf,Fresh Leaf,0.9516360
+chili_test_0117,Fresh Leaf,Fresh Leaf,0.7513600
+chili_test_0118,Fresh Leaf,Fresh Leaf,0.9939029
+chili_test_0119,Fresh Leaf,Fresh Leaf,0.8623280
+chili_test_0120,Fresh Leaf,Fresh Leaf,0.7777057
+chili_test_0121,Fresh Leaf,Fresh Leaf,0.8039287
+chili_test_0122,Fresh Leaf,Fresh Leaf,0.9816604
+chili_test_0123,Fresh Leaf,Fresh Leaf,0.9808522
+chili_test_0124,Fresh Leaf,Fresh Leaf,0.9960316
+chili_test_0125,Fresh Leaf,Fresh Leaf,0.9514562
+chili_test_0126,Fresh Leaf,Fresh Leaf,0.9676836
+chili_test_0127,Fresh Leaf,Fresh Leaf,0.7786078
+chili_test_0128,Fresh Leaf,Fresh Leaf,0.9976242
+chili_test_0129,Fresh Leaf,Fresh Leaf,0.6875532
+chili_test_0130,Fresh Leaf,Fresh Leaf,0.9941658
+chili_test_0131,Fresh Leaf,Fresh Leaf,0.9774828
+chili_test_0132,Fresh Leaf,Fresh Leaf,0.9681728
+chili_test_0133,Fresh Leaf,Fresh Leaf,0.7871315
+chili_test_0134,Fresh Leaf,Fresh Leaf,0.9712087
+chili_test_0135,Fresh Leaf,Fresh Leaf,0.9424639
+chili_test_0136,Fresh Leaf,Fresh Leaf,0.9336575
+chili_test_0137,Fresh Leaf,Fresh Leaf,0.7114589
+chili_test_0138,Fresh Leaf,Fresh Leaf,0.8322434
+chili_test_0139,Fresh Leaf,Fresh Leaf,0.7771998
+chili_test_0140,Fresh Leaf,Fresh Leaf,0.9873018
+chili_test_0141,Fresh Leaf,Fresh Leaf,0.9730425
+chili_test_0142,Fresh Leaf,Fresh Leaf,0.9939556
+chili_test_0143,Fresh Leaf,Fresh Leaf,0.7413581
+chili_test_0144,Fresh Leaf,Fresh Leaf,0.8990365
+chili_test_0145,Fresh Leaf,Fresh Leaf,0.9806383
+chili_test_0146,Fresh Leaf,Fresh Leaf,0.6972704
+chili_test_0147,Fresh Leaf,Fresh Leaf,0.9905871
+chili_test_0148,Fresh Leaf,Fresh Leaf,0.8357803
+chili_test_0149,Fresh Leaf,Fresh Leaf,0.9405680
+chili_test_0150,Fresh Leaf,Fresh Leaf,0.9887574
+chili_test_0151,Fresh Leaf,Fresh Leaf,0.9936085
+chili_test_0152,Leaf Curl Disease,Leaf Curl Disease,0.9979870
+chili_test_0153,Leaf Curl Disease,Leaf Curl Disease,0.9992213
+chili_test_0154,Leaf Curl Disease,Leaf Curl Disease,0.9997191
+chili_test_0155,Leaf Curl Disease,Leaf Curl Disease,0.9988145
+chili_test_0156,Leaf Curl Disease,Leaf Curl Disease,0.9989358
+chili_test_0157,Leaf Curl Disease,Leaf Curl Disease,0.9991273
+chili_test_0158,Leaf Curl Disease,Leaf Curl Disease,0.9974625
+chili_test_0159,Leaf Curl Disease,Leaf Curl Disease,0.9982430
+chili_test_0160,Leaf Curl Disease,Leaf Curl Disease,0.9995116
+chili_test_0161,Leaf Curl Disease,Leaf Curl Disease,0.9989405
+chili_test_0162,Leaf Curl Disease,Leaf Curl Disease,0.9872081
+chili_test_0163,Leaf Curl Disease,Leaf Curl Disease,0.9979008
+chili_test_0164,Leaf Curl Disease,Leaf Curl Disease,0.9989343
+chili_test_0165,Leaf Curl Disease,Leaf Curl Disease,0.9987549
+chili_test_0166,Leaf Curl Disease,Leaf Curl Disease,0.9934818
+chili_test_0167,Leaf Curl Disease,Leaf Curl Disease,0.9789448
+chili_test_0168,Leaf Curl Disease,Leaf Curl Disease,0.9982487
+chili_test_0169,Leaf Curl Disease,Leaf Curl Disease,0.9906723
+chili_test_0170,Leaf Curl Disease,Leaf Curl Disease,0.9954702
+chili_test_0171,Leaf Curl Disease,Leaf Curl Disease,0.9990420
+chili_test_0172,Leaf Curl Disease,Leaf Curl Disease,0.9965292
+chili_test_0173,Leaf Curl Disease,Leaf Curl Disease,0.9150746
+chili_test_0174,Leaf Curl Disease,Cercospora Leaf Spot,0.6009815
+chili_test_0175,Leaf Curl Disease,Leaf Curl Disease,0.9937648
+chili_test_0176,Leaf Curl Disease,Leaf Curl Disease,0.9990819
+chili_test_0177,Leaf Curl Disease,Leaf Curl Disease,0.9952053
+chili_test_0178,Leaf Curl Disease,Leaf Curl Disease,0.9987722
+chili_test_0179,Leaf Curl Disease,Leaf Curl Disease,0.9991554
+chili_test_0180,Leaf Curl Disease,Leaf Curl Disease,0.9982491
+chili_test_0181,Leaf Curl Disease,Leaf Curl Disease,0.9822633
+chili_test_0182,Leaf Curl Disease,Leaf Curl Disease,0.9951416
+chili_test_0183,Leaf Curl Disease,Leaf Curl Disease,0.9980330
+chili_test_0184,Leaf Curl Disease,Leaf Curl Disease,0.9990698
+chili_test_0185,Leaf Curl Disease,Leaf Curl Disease,0.9986315
+chili_test_0186,Leaf Curl Disease,Leaf Curl Disease,0.9980849
+chili_test_0187,Leaf Curl Disease,Leaf Curl Disease,0.9998658
+chili_test_0188,Leaf Curl Disease,Leaf Curl Disease,0.9939483
+chili_test_0189,Leaf Curl Disease,Leaf Curl Disease,0.9977490
+chili_test_0190,Leaf Curl Disease,Leaf Curl Disease,0.9986495
+chili_test_0191,Leaf Curl Disease,Leaf Curl Disease,0.9987853
+chili_test_0192,Leaf Curl Disease,Leaf Curl Disease,0.9897721
+chili_test_0193,Leaf Curl Disease,Leaf Curl Disease,0.9943006
+chili_test_0194,Leaf Curl Disease,Leaf Curl Disease,0.9975961
+chili_test_0195,Leaf Curl Disease,Leaf Curl Disease,0.9994981
+chili_test_0196,Leaf Curl Disease,Leaf Curl Disease,0.9990512
+chili_test_0197,Leaf Curl Disease,Leaf Curl Disease,0.9960386
+chili_test_0198,Leaf Curl Disease,Leaf Curl Disease,0.9929015
+chili_test_0199,Leaf Curl Disease,Leaf Curl Disease,0.9953752
+chili_test_0200,Leaf Curl Disease,Leaf Curl Disease,0.9970896
+chili_test_0201,Leaf Curl Disease,Leaf Curl Disease,0.9965792
+chili_test_0202,Leaf Curl Disease,Leaf Curl Disease,0.9889559
+chili_test_0203,Leaf Curl Disease,Leaf Curl Disease,0.9957535
+chili_test_0204,Leaf Curl Disease,Leaf Curl Disease,0.9996056
+chili_test_0205,Leaf Curl Disease,Leaf Curl Disease,0.9995394

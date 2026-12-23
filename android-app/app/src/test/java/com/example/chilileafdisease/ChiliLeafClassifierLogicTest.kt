@@ -33,7 +33,7 @@ class ChiliLeafClassifierLogicTest {
 
     @Test
     fun labelsAsset_isParsedAndValidAgainstModelContract() {
-        val labelsFile = locate("src/main/assets/labels.txt")
+        val labelsFile = locateLabelsFile()
         val labels = ChiliLeafClassifier.validateLabels(
             ChiliLeafClassifier.parseLabels(labelsFile.readText())
         )
@@ -209,14 +209,19 @@ class ChiliLeafClassifierLogicTest {
         return floatArrayOf(tensor[base], tensor[base + 1], tensor[base + 2])
     }
 
-    private fun locate(relativeToApp: String): File {
+    private fun locateLabelsFile(): File {
         val candidates = listOf(
-            File(relativeToApp),
-            File("app/$relativeToApp"),
-            File("android-app/app/$relativeToApp")
+            File("../../ml-contract/labels.txt"),
+            File("../ml-contract/labels.txt"),
+            File("ml-contract/labels.txt"),
+            File("build/generated/mlAssets/labels.txt"),
+            File("app/build/generated/mlAssets/labels.txt"),
+            File("src/main/assets/labels.txt"),
+            File("app/src/main/assets/labels.txt"),
+            File("android-app/app/src/main/assets/labels.txt")
         )
         return candidates.firstOrNull { it.isFile }
-            ?: error("File $relativeToApp tidak ditemukan dari ${File(".").absolutePath}")
+            ?: error("File labels.txt kontrak tidak ditemukan dari ${File(".").absolutePath}")
     }
 }
 
