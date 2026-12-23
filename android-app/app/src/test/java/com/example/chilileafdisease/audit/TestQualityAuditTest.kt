@@ -147,4 +147,48 @@ class TestQualityAuditTest {
         assertEquals(0, countHits(kotlinMain, "run" + "Blocking"))
         assertTrue(!manifest.contains("android.permission." + "INTERNET"))
     }
+
+    @Test
+    fun modernKotlinToolchainComposeAndHiltKspAreConfigured() {
+        val androidRoot = AuditRepoFiles.repoFile("android-app")
+        val appSrcDir = AuditRepoFiles.appFile("src")
+        val javaFiles = appSrcDir.walkTopDown().filter { it.isFile && it.extension == "java" }.toList()
+        val groovyGradleFiles = androidRoot.walkTopDown()
+            .onEnter { it.name != "build" && it.name != ".gradle" }
+            .filter { it.isFile && it.extension == "gradle" }
+            .toList()
+        val layoutDir = AuditRepoFiles.appFile("src/main/res/layout")
+        val layoutXmlFiles = if (layoutDir.isDirectory) {
+            layoutDir.walkTopDown().filter { it.isFile && it.extension == "xml" }.toList()
+        } else {
+            emptyList()
+        }
+        val kotlinMain = mainSources.filter { it.extension == "kt" }
+        val legacyViewTokens = listOf("findView" + "ById(", "setContentView(R." + "layout", "Layout" + "Inflater", "AppCompat" + "Activity")
+        val legacyHits = legacyViewTokens.sumOf { countHits(kotlinMain, it) }
+
+        val toml = File(androidRoot, "gradle/libs.versions.toml").readText()
+        val appGradle = AuditRepoFiles.appFile("build.gradle.kts").readText()
+        val rootGradle = File(androidRoot, "build.gradle.kts").readText()
+
+        val kotlinVersion = Regex("""kotlin\s*=\s*"(\d+)\.(\d+)""").find(toml)
+        val agpVersion = Regex("""agp\s*=\s*"(\d+)\.(\d+)""").find(toml)
+
+        assertEquals(emptyList<String>(), javaFiles.map { it.name })
+        assertEquals(emptyList<String>(), groovyGradleFiles.map { it.name })
+        assertEquals(emptyList<String>(), layoutXmlFiles.map { it.name })
+        assertEquals(0, legacyHits)
+        assertTrue(kotlinVersion != null && kotlinVersion.groupValues[1].toInt() >= 2)
+        assertTrue(
+            agpVersion != null &&
+                (agpVersion.groupValues[1].toInt() > 8 ||
+                    (agpVersion.groupValues[1].toInt() == 8 && agpVersion.groupValues[2].toInt() >= 5))
+        )
+        assertTrue(appGradle.contains("jvmToolchain(17)") || appGradle.contains("jvmToolchain(21)"))
+        assertTrue(!appGradle.contains("JavaVersion.VERSION_11"))
+        assertTrue(appGradle.contains("compose = true"))
+        assertTrue(toml.contains("com.google.dagger.hilt.android"))
+        assertTrue(toml.contains("com.google.devtools.ksp"))
+        assertTrue(!appGradle.contains("ka" + "pt") && !rootGradle.contains("ka" + "pt"))
+    }
 }
