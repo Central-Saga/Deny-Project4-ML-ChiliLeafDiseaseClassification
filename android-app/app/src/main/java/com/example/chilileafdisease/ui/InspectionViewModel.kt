@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.chilileafdisease.core.AppLogger
 import com.example.chilileafdisease.core.DiagnosticRedactor
 import com.example.chilileafdisease.core.DispatcherProvider
+import com.example.chilileafdisease.domain.AbstainPolicy
 import com.example.chilileafdisease.domain.CameraPhotoStorage
+import com.example.chilileafdisease.domain.ClassificationResult
 import com.example.chilileafdisease.domain.HistoryStore
 import com.example.chilileafdisease.domain.ImageReadResult
 import com.example.chilileafdisease.domain.ImageSourceReader
@@ -213,29 +215,47 @@ class InspectionViewModel @Inject constructor(
                     if (!isLatestRequest(requestId)) return
                     val prediction = classifyBlock(readResult.value)
                     if (!isLatestRequest(requestId)) return
-                    val reportText = TreatmentAdvisor.formatPredictionReport(prediction)
-                    val historySaved = try {
-                        historySaveBlock(prediction, readResult.value)
-                        true
-                    } catch (ce: CancellationException) {
-                        throw ce
-                    } catch (_: Exception) {
-                        false
-                    }
-                    val statusMessage = if (historySaved) {
-                        "Analisis berhasil diselesaikan"
-                    } else {
-                        "Analisis berhasil, tetapi riwayat gagal disimpan"
-                    }
-                    publishIfLatest(requestId) {
-                        InspectionUiState.Result(
-                            bitmap = readResult.value as? Bitmap,
-                            prediction = prediction,
-                            reportText = reportText,
-                            statusMessage = statusMessage,
-                            historySaved = historySaved,
-                            inputId = inputId
-                        )
+                    val outcome = AbstainPolicy.toClassificationResult(
+                        prediction = prediction,
+                        threshold = classifierEngine.confidenceThreshold
+                    )
+                    when (outcome) {
+                        is ClassificationResult.Failure -> publishIfLatest(requestId) {
+                            InspectionUiState.Error(
+                                statusMessage = "Gagal melakukan prediksi",
+                                detailMessage = outcome.message
+                            )
+                        }
+                        is ClassificationResult.Confident,
+                        is ClassificationResult.Uncertain -> {
+                            val reportText = TreatmentAdvisor.formatPredictionReport(prediction)
+                            val historySaved = try {
+                                historySaveBlock(prediction, readResult.value)
+                                true
+                            } catch (ce: CancellationException) {
+                                throw ce
+                            } catch (_: Exception) {
+                                false
+                            }
+                            val statusMessage = when {
+                                outcome is ClassificationResult.Uncertain && historySaved ->
+                                    "Hasil belum cukup yakin — foto ulang disarankan"
+                                outcome is ClassificationResult.Uncertain ->
+                                    "Hasil belum cukup yakin dan riwayat gagal disimpan"
+                                historySaved -> "Analisis berhasil diselesaikan"
+                                else -> "Analisis berhasil, tetapi riwayat gagal disimpan"
+                            }
+                            publishIfLatest(requestId) {
+                                InspectionUiState.Result(
+                                    bitmap = readResult.value as? Bitmap,
+                                    prediction = prediction,
+                                    reportText = reportText,
+                                    statusMessage = statusMessage,
+                                    historySaved = historySaved,
+                                    inputId = inputId
+                                )
+                            }
+                        }
                     }
                 }
             }
