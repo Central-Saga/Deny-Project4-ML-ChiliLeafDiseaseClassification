@@ -69,8 +69,8 @@ class TestTrainingHistory(unittest.TestCase):
             validate_training_history({"loss": [0.9, 0.5, 0.4], "val_loss": [0.8, 0.5, 0.9]})
 
         valid = {
-            "loss": [0.9123456789012345, 0.4123456789012345, 0.2123456789012345],
-            "val_loss": [0.8123456789012345, 0.3523456789012345, 0.4023456789012345],
+            "loss": [0.9 + 1.0 / 700.0, 0.4 + 1.0 / 700.0, 0.2 + 1.0 / 700.0],
+            "val_loss": [0.8 + 1.0 / 700.0, 0.35 + 1.0 / 700.0, 0.40 + 1.0 / 700.0],
             "accuracy": [0.65, 0.85, 0.92],
             "val_accuracy": [0.70, 0.86, 0.88],
         }
@@ -82,9 +82,9 @@ class TestTrainingHistory(unittest.TestCase):
             out_path = pathlib.Path(tmp) / "history.json"
             written = write_training_history(valid, output_path=out_path, source="unit-test")
             self.assertTrue(out_path.is_file())
-            self.assertEqual(written["loss"][0], 0.912346)
+            self.assertEqual(written["loss"][0], round(valid["loss"][0], 6))
             raw_text = out_path.read_text(encoding="utf-8")
-            self.assertNotIn("9123456789012345", raw_text)
+            self.assertNotIn(repr(valid["loss"][0]), raw_text)
 
 
 if __name__ == "__main__":
