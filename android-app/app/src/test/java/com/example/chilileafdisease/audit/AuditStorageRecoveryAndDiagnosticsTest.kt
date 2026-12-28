@@ -2,6 +2,7 @@ package com.example.chilileafdisease.audit
 
 import android.content.SharedPreferences
 import com.example.chilileafdisease.InMemorySharedPreferences
+import com.example.chilileafdisease.MainDispatcherRule
 import com.example.chilileafdisease.TestDispatcherProvider
 import com.example.chilileafdisease.core.AppLogger
 import com.example.chilileafdisease.createTestInspectionViewModel
@@ -34,6 +35,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuditStorageRecoveryAndDiagnosticsTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @get:Rule
     val tempFolder = TemporaryFolder()
