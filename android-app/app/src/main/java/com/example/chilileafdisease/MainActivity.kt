@@ -15,6 +15,7 @@ import com.example.chilileafdisease.ui.ChiliLeafTheme
 import com.example.chilileafdisease.ui.InspectionScreen
 import com.example.chilileafdisease.ui.InspectionViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -83,6 +84,8 @@ class MainActivity : ComponentActivity() {
             try {
                 val photoUri = viewModel.createTempCameraUri()
                 cameraLauncher.launch(photoUri)
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 val message = "Gagal membuka kamera. Periksa akses kamera dan coba kembali."
                 viewModel.onCameraLaunchError(message, DiagnosticRedactor.sanitizeForUi(e))

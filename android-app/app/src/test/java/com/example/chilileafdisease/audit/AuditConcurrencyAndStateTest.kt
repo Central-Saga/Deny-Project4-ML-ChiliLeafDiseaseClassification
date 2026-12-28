@@ -1,6 +1,7 @@
 package com.example.chilileafdisease.audit
 
 import com.example.chilileafdisease.InMemorySharedPreferences
+import com.example.chilileafdisease.MainDispatcherRule
 import com.example.chilileafdisease.TestDispatcherProvider
 import com.example.chilileafdisease.createTestInspectionViewModel
 import com.example.chilileafdisease.data.HistoryRepository
@@ -8,6 +9,7 @@ import com.example.chilileafdisease.domain.ImageReadResult
 import com.example.chilileafdisease.domain.PredictionResult
 import com.example.chilileafdisease.ui.InspectionUiState
 import com.example.chilileafdisease.ui.InspectionViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -28,6 +30,9 @@ import java.util.concurrent.atomic.AtomicReference
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuditConcurrencyAndStateTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     @get:Rule
     val tempFolder = TemporaryFolder()
@@ -212,5 +217,27 @@ class AuditConcurrencyAndStateTest {
         assertTrue(finalState is InspectionUiState.Result)
         assertEquals("healthy_B", (finalState as InspectionUiState.Result).inputId)
         assertEquals("Fresh Leaf", finalState.prediction.label)
+    }
+
+    @Test
+    fun cancellationExceptionIsPropagatedAndNeverTurnsIntoErrorState() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val viewModel = newViewModel(dispatcher)
+
+        val job = viewModel.submitClassification(
+            inputId = "cancelled_during_save",
+            loader = { ImageReadResult.Success("payload") },
+            classifyBlock = {
+                PredictionResult("Fresh Leaf", 0.96f, mapOf("Fresh Leaf" to 0.96f))
+            },
+            historySaveBlock = { _, _ ->
+                throw CancellationException("Parent scope cancelled")
+            }
+        )
+        advanceUntilIdle()
+
+        assertTrue(job.isCancelled)
+        assertFalse(viewModel.uiState.value is InspectionUiState.Error)
+        assertFalse(viewModel.uiState.value is InspectionUiState.Result)
     }
 }

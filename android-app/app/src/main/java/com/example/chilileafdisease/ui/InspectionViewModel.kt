@@ -3,6 +3,7 @@ package com.example.chilileafdisease.ui
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.chilileafdisease.core.AppLogger
 import com.example.chilileafdisease.core.DiagnosticRedactor
 import com.example.chilileafdisease.core.DispatcherProvider
@@ -16,10 +17,7 @@ import com.example.chilileafdisease.domain.TreatmentAdvisor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -95,7 +93,6 @@ class InspectionViewModel @Inject constructor(
     private val queuedRequests = AtomicInteger(0)
     private val peakQueuedRequests = AtomicInteger(0)
     private val inferenceSemaphore = Semaphore(MAX_CONCURRENT_INFERENCES)
-    private val scope = CoroutineScope(SupervisorJob() + workerDispatcher)
 
     @Volatile
     private var activeJob: Job? = null
@@ -153,7 +150,7 @@ class InspectionViewModel @Inject constructor(
         activeJob?.cancel()
         _uiState.value = InspectionUiState.Loading("Memproses gambar...")
 
-        val job = scope.launch {
+        val job = viewModelScope.launch(workerDispatcher) {
             val currentQueued = queuedRequests.incrementAndGet()
             updatePeak(peakQueuedRequests, currentQueued)
             val dequeued = AtomicBoolean(false)
@@ -217,9 +214,14 @@ class InspectionViewModel @Inject constructor(
                     val prediction = classifyBlock(readResult.value)
                     if (!isLatestRequest(requestId)) return
                     val reportText = TreatmentAdvisor.formatPredictionReport(prediction)
-                    val historySaved = runCatching {
+                    val historySaved = try {
                         historySaveBlock(prediction, readResult.value)
-                    }.isSuccess
+                        true
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        false
+                    }
                     val statusMessage = if (historySaved) {
                         "Analisis berhasil diselesaikan"
                     } else {
@@ -328,7 +330,6 @@ class InspectionViewModel @Inject constructor(
         latestRequestId.incrementAndGet()
         activeJob?.cancel()
         activeJob = null
-        scope.cancel()
         super.onCleared()
     }
 }

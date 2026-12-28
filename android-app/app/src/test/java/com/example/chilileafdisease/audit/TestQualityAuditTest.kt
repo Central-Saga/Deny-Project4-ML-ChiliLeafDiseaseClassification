@@ -386,4 +386,28 @@ class TestQualityAuditTest {
         }.map { it.name }
         assertEquals(emptyList<String>(), manualConstruction)
     }
+
+    @Test
+    fun coroutinesUseViewModelScopeAndNeverSwallowCancellation() {
+        val pkgRoot = AuditRepoFiles.appFile("src/main/java/com/example/chilileafdisease")
+        val kotlinMain = mainSources.filter { it.extension == "kt" }
+
+        assertEquals(0, countHits(kotlinMain, "Global" + "Scope"))
+        assertEquals(0, countHits(kotlinMain, "run" + "Blocking"))
+        assertEquals(0, countHits(kotlinMain, "Thread" + ".sleep("))
+        assertEquals(0, countHits(kotlinMain, "SystemClock" + ".sleep("))
+        assertEquals(0, countHits(kotlinMain, "Coroutine" + "Scope("))
+
+        for (vmName in listOf("HomeViewModel.kt", "InspectionViewModel.kt", "HistoryViewModel.kt")) {
+            val vmText = File(pkgRoot, "ui/$vmName").readText()
+            assertTrue("$vmName wajib menggunakan viewModelScope", vmText.contains("viewModelScope"))
+        }
+
+        val inspectionText = File(pkgRoot, "ui/InspectionViewModel.kt").readText()
+        val mainActText = File(pkgRoot, "MainActivity.kt").readText()
+        val historyRepoText = File(pkgRoot, "data/HistoryRepository.kt").readText()
+        assertTrue(inspectionText.contains("catch (ce: CancellationException)"))
+        assertTrue(mainActText.contains("catch (ce: CancellationException)"))
+        assertTrue(historyRepoText.contains("catch (ce: CancellationException)"))
+    }
 }
