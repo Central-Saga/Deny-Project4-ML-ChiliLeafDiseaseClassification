@@ -327,9 +327,14 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     @Test
     fun audit_AND_19_05() {
         val manifest = AuditRepoFiles.appFile("src/main/AndroidManifest.xml").readText()
+        val activeUsesPerm = Regex("""<uses-permission\b[^>]*>""")
+            .findAll(manifest)
+            .map { it.value }
+            .filterNot { it.contains("""tools:node="remove"""") }
+            .toList()
 
         assertFalse(manifest.contains("android.permission.INTERNET"))
-        assertFalse(manifest.contains("android.permission.ACCESS_NETWORK_STATE"))
+        assertTrue(activeUsesPerm.none { it.contains("ACCESS_NETWORK_STATE") })
         assertFalse(manifest.contains("usesCleartextTraffic=\"true\""))
     }
 
