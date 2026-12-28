@@ -285,7 +285,7 @@ class AuditArchitectureAndLifecycleTest {
             )
         }
 
-        override fun classify(
+        override suspend fun classify(
             bitmap: Bitmap,
             exifOrientation: Int
         ): PredictionResult = predictWithoutBitmap()

@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.chilileafdisease.data.ExifOrientationHelper
 import com.example.chilileafdisease.ml.ChiliLeafClassifier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +44,7 @@ class ExifOrientationInstrumentedTest {
     }
 
     @Test
-    fun classifier_portraitAndExifRotated90_produceSameLabelAndConfidence() {
+    fun classifier_portraitAndExifRotated90_produceSameLabelAndConfidence() = runBlocking {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         val portrait = createPatternBitmap(120, 200)
 
@@ -52,7 +54,7 @@ class ExifOrientationInstrumentedTest {
             ExifInterface.ORIENTATION_ROTATE_270
         )
 
-        ChiliLeafClassifier(appContext).use { classifier ->
+        ChiliLeafClassifier(appContext, Dispatchers.Default).use { classifier ->
             val uprightResult = classifier.classify(portrait, ExifInterface.ORIENTATION_NORMAL)
             val correctedResult = classifier.classify(rawSensor, ExifInterface.ORIENTATION_ROTATE_90)
 
