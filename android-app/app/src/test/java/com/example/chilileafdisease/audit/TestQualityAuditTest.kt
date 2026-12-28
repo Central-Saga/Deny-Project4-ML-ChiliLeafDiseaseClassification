@@ -424,4 +424,39 @@ class TestQualityAuditTest {
         assertTrue(Regex("@Inject\\s+constructor").containsMatchIn(classifierText))
         assertTrue(!classifierText.contains("Dispatchers.Default"))
     }
+
+    @Test
+    fun manifestAndMergedApkContainOnlyUsedOfflinePermissions() {
+        val manifest = AuditRepoFiles.appFile("src/main/AndroidManifest.xml").readText()
+        val activePermissions = Regex("""<uses-permission\b[^>]*android:name="([^"]+)"[^>]*>""")
+            .findAll(manifest)
+            .filterNot { it.value.contains("""tools:node="remove"""") }
+            .map { it.groupValues[1] }
+            .toList()
+        assertEquals(emptyList<String>(), activePermissions)
+        assertTrue(!manifest.contains("android.permission." + "INTERNET"))
+
+        val forbiddenMerged = listOf(
+            "android.permission." + "INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+            "android.permission.WAKE_LOCK",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            "android.permission.WRITE_EXTERNAL_STORAGE"
+        )
+        val mergedDebug = AuditRepoFiles.appFile(
+            "build/intermediates/merged_manifests/debug/processDebugMainManifest/AndroidManifest.xml"
+        )
+        if (mergedDebug.isFile) {
+            val mergedText = mergedDebug.readText()
+            val hits = forbiddenMerged.filter { mergedText.contains(it) }
+            assertEquals(emptyList<String>(), hits)
+        }
+
+        val kotlinMain = mainSources.filter { it.extension == "kt" }
+        val httpTokens = listOf("OkHttp", "Retrofit", "HttpURLConnection", "io.ktor")
+        val httpHits = httpTokens.sumOf { countHits(kotlinMain, it) }
+        assertEquals(0, httpHits)
+    }
 }
