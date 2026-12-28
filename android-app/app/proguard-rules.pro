@@ -23,3 +23,12 @@
 # AndroidX Lifecycle / ViewModel preservation
 -keep class * extends androidx.lifecycle.ViewModel { *; }
 -keep class * extends androidx.lifecycle.AndroidViewModel { *; }
+
+# Strip debug/info/verbose/warn Android logs in release builds (AND-13.04)
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+}

@@ -15,7 +15,7 @@ class TestQualityAuditTest {
         "AND-01.10,AND-02.10,AND-03.08,AND-03.09,AND-03.10,AND-04.10,AND-05.05,AND-05.06,AND-05.07,AND-05.08," +
             "AND-05.09,AND-05.10,AND-06.05,AND-06.06,AND-06.07,AND-06.08,AND-06.09,AND-07.03,AND-07.04," +
             "AND-07.05,AND-07.06,AND-07.07,AND-07.10,AND-08.02,AND-09.03,AND-09.04,AND-09.07,AND-09.08," +
-            "AND-10.06,AND-10.07,AND-10.09,AND-11.04,AND-11.05,AND-11.06,AND-12.04,AND-12.05,AND-12.06," +
+            "AND-10.06,AND-10.07,AND-10.08,AND-10.09,AND-11.04,AND-11.05,AND-11.06,AND-12.04,AND-12.05,AND-12.06," +
             "AND-12.07,AND-12.08,AND-12.09,AND-13.08,AND-15.06,AND-15.07,AND-15.08,AND-19.05,AND-19.06," +
             "AND-19.07,AND-19.08,AND-20.10,DEV-02.05,DEV-02.07,DEV-02.08,DEV-03.05,DEV-03.06,DEV-03.09," +
             "DEV-04.04,DEV-04.05,DEV-04.06,DEV-04.07,DEV-04.08,DEV-06.09,IMG-02.05,IMG-02.06,IMG-02.07," +
@@ -93,16 +93,16 @@ class TestQualityAuditTest {
         files.sumOf { file -> file.readText().windowed(needle.length, 1).count { it == needle } }
 
     @Test
-    fun auditFunctionsCoverExactly68IssueIndicators() {
+    fun auditFunctionsCoverExactly69IssueIndicators() {
         val declared = Regex("fun (audit_[A-Z]*_[0-9]*_[0-9]*)")
             .findAll(testSources.joinToString("\n") { it.readText() })
             .map { it.groupValues[1] }
             .toSet()
 
-        assertEquals(68, expectedAuditIds.size)
+        assertEquals(69, expectedAuditIds.size)
         assertEquals(emptySet<String>(), expectedAuditIds - declared)
         assertEquals(emptySet<String>(), declared - expectedAuditIds)
-        assertEquals(68, declared.size)
+        assertEquals(69, declared.size)
     }
 
     @Test
@@ -458,5 +458,26 @@ class TestQualityAuditTest {
         val httpTokens = listOf("OkHttp", "Retrofit", "HttpURLConnection", "io.ktor")
         val httpHits = httpTokens.sumOf { countHits(kotlinMain, it) }
         assertEquals(0, httpHits)
+    }
+
+    @Test
+    fun loggingUsesCoreAppLoggerBuildConfigDebugAndProguardAssumeNoSideEffects() {
+        val pkgRoot = AuditRepoFiles.appFile("src/main/java/com/example/chilileafdisease")
+        val nonCoreMain = pkgRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && !it.path.contains("${File.separator}core${File.separator}") }
+            .toList()
+        val forbiddenLogRegex = Regex("""android\.util\.Log|\bLog\.|\bprintln\(|\bprint\(|System\.out|System\.err|printStackTrace""")
+        val directLogViolations = nonCoreMain.filter { f ->
+            forbiddenLogRegex.containsMatchIn(f.readText())
+        }.map { it.name }
+
+        val appLoggerText = File(pkgRoot, "core/AppLogger.kt").readText()
+        val proguardText = AuditRepoFiles.appFile("proguard-rules.pro").readText()
+        val appGradleText = AuditRepoFiles.appFile("build.gradle.kts").readText()
+
+        assertEquals(emptyList<String>(), directLogViolations)
+        assertTrue(appLoggerText.contains("BuildConfig.DEBUG"))
+        assertTrue(proguardText.contains("-assumenosideeffects class android.util.Log"))
+        assertTrue(appGradleText.contains("buildConfig = true"))
     }
 }
