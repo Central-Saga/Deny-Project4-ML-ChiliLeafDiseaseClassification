@@ -1,6 +1,7 @@
 package com.example.chilileafdisease.domain
 
 import android.graphics.Bitmap
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Model data domain untuk satu catatan riwayat deteksi penyakit daun cabai.
@@ -13,28 +14,31 @@ data class HistoryRecord(
 )
 
 /**
- * Kontrak penyimpanan riwayat deteksi yang diimplementasikan di lapisan `data/`.
+ * Kontrak penyimpanan riwayat deteksi yang 100% main-safe (`suspend` / `Flow`)
+ * dan diimplementasikan oleh repository di lapisan `data/`.
  */
 interface HistoryStore {
-    fun getHistory(): List<HistoryRecord>
+    fun observeHistory(): Flow<List<HistoryRecord>>
 
-    fun saveDetection(
+    suspend fun getHistory(): List<HistoryRecord>
+
+    suspend fun saveDetection(
         label: String,
         confidence: Double,
         bitmap: Bitmap,
         timestamp: Long = System.currentTimeMillis()
     ): HistoryRecord
 
-    fun recordDetection(
+    suspend fun recordDetection(
         label: String,
         confidence: Double,
         photoFileName: String = "",
         timestamp: Long = System.currentTimeMillis()
     ): HistoryRecord
 
-    fun loadPhotoThumbnail(photoFileName: String): Bitmap?
+    suspend fun loadPhotoThumbnail(photoFileName: String): Bitmap?
 
-    fun deleteRecord(timestamp: Long, photoFileName: String = ""): Boolean
+    suspend fun deleteRecord(timestamp: Long, photoFileName: String = ""): Boolean
 
-    fun clearHistory(): Boolean
+    suspend fun clearHistory(): Boolean
 }

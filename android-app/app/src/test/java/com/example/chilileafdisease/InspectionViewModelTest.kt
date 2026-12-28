@@ -15,6 +15,7 @@ import com.example.chilileafdisease.ui.InspectionUiState
 import com.example.chilileafdisease.ui.InspectionViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -70,7 +71,7 @@ class InspectionViewModelTest {
     }
 
     @Test
-    fun `initial state is Idle and transitions to Result when classification succeeds`() {
+    fun `initial state is Idle and transitions to Result when classification succeeds`() = runTest {
         assertEquals(InspectionUiState.Idle, viewModel.uiState.value)
 
         val expectedPrediction = PredictionResult(
@@ -84,8 +85,9 @@ class InspectionViewModelTest {
             )
         )
 
-        viewModel.runClassificationPipeline(
-            bitmapLoader = { "dummy_bitmap_token" },
+        viewModel.submitClassification(
+            inputId = "vm_test_001",
+            loader = { ImageReadResult.Success("dummy_bitmap_token") },
             classifyBlock = { expectedPrediction },
             historySaveBlock = { result, _ ->
                 repository.recordDetection(
@@ -95,7 +97,7 @@ class InspectionViewModelTest {
                     timestamp = 1761662000000L
                 )
             }
-        )
+        ).join()
 
         val state = viewModel.uiState.value
         assertTrue(state is InspectionUiState.Result)

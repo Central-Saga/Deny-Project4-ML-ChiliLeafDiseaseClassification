@@ -28,16 +28,16 @@ sealed interface ImageReadResult<out T> {
 }
 
 /**
- * Kontrak pembacaan bitmap dari URI yang diimplementasikan di lapisan `data/`
+ * Kontrak main-safe pembacaan bitmap dari URI yang diimplementasikan di lapisan `data/`
  * sehingga ViewModel tidak pernah memegang `Context` atau `ContentResolver`.
  */
 fun interface ImageSourceReader {
-    fun readBitmap(uri: Uri): ImageReadResult<Bitmap>
+    suspend fun readBitmap(uri: Uri): ImageReadResult<Bitmap>
 }
 
 /**
- * Kontrak pembuatan URI foto sementara kamera di lapisan `data/`.
+ * Kontrak main-safe pembuatan URI foto sementara kamera di lapisan `data/`.
  */
 fun interface CameraPhotoStorage {
-    fun createTempPhotoUri(): Uri
+    suspend fun createTempPhotoUri(): Uri
 }

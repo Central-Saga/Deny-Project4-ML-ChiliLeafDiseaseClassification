@@ -257,4 +257,75 @@ class TestQualityAuditTest {
         }
         assertTrue(uiText.contains("collectAsStateWithLifecycle()"))
     }
+
+    @Test
+    fun repositoriesAreInjectedMainSafeAndUiHasNoStorageImports() {
+        val pkgRoot = AuditRepoFiles.appFile("src/main/java/com/example/chilileafdisease")
+        val dataDir = File(pkgRoot, "data")
+        val repoFiles = dataDir.walkTopDown()
+            .filter { it.isFile && it.name.endsWith("Repository.kt") }
+            .toList()
+        assertTrue("Minimal 1 *Repository di data/", repoFiles.isNotEmpty())
+
+        val publicFunRegex = Regex("""(?m)^\s*(?:override\s+)?(suspend\s+)?fun\s+([A-Za-z0-9_]+)\s*\([^)]*\)(?:\s*:\s*([^\n{=]+))?""")
+        val nonMainSafeFuncs = mutableListOf<String>()
+        for (repo in repoFiles) {
+            val text = repo.readText()
+            assertTrue("${repo.name} wajib @Inject constructor", text.contains("@Inject"))
+            assertTrue("${repo.name} dilarang punya fun create(", !text.contains("fun create("))
+            for (line in text.lines()) {
+                val trimmed = line.trim()
+                if (trimmed.startsWith("private ") || trimmed.startsWith("internal ") || trimmed.startsWith("protected ")) {
+                    continue
+                }
+                val match = publicFunRegex.find(trimmed) ?: continue
+                val isSuspend = match.groupValues[1].isNotBlank()
+                val fnName = match.groupValues[2]
+                val returnType = match.groupValues[3]
+                val returnsFlow = returnType.contains("Flow<")
+                if (!isSuspend && !returnsFlow) {
+                    nonMainSafeFuncs.add("${repo.name}:$fnName")
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), nonMainSafeFuncs)
+
+        val nonDataMain = pkgRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && !it.path.contains("${File.separator}data${File.separator}") }
+            .toList()
+        val manualRepoInstantiations = nonDataMain.filter { f ->
+            val t = f.readText()
+            Regex("""\b\w+Repository(?:\.create)?\s*\(""").containsMatchIn(t)
+        }.map { it.name }
+        assertEquals(emptyList<String>(), manualRepoInstantiations)
+
+        val uiAndActivities = pkgRoot.walkTopDown()
+            .filter {
+                it.isFile && it.extension == "kt" &&
+                    (it.path.contains("${File.separator}ui${File.separator}") || it.name.endsWith("Activity.kt"))
+            }
+            .toList()
+        val forbiddenStorageImports = listOf(
+            "java.io.File",
+            "java.io.FileInputStream",
+            "java.io.FileOutputStream",
+            "java.io.InputStream",
+            "java.io.OutputStream",
+            "java.nio.file",
+            "SharedPreferences",
+            "androidx.datastore",
+            "androidx.room",
+            "android.database",
+            "android.os.Environment",
+            "ContentResolver",
+            "FileProvider"
+        )
+        val storageImportViolations = uiAndActivities.flatMap { f ->
+            f.readLines()
+                .filter { it.trim().startsWith("import ") }
+                .filter { line -> forbiddenStorageImports.any { line.contains(it) } }
+                .map { "${f.name}:$it" }
+        }
+        assertEquals(emptyList<String>(), storageImportViolations)
+    }
 }

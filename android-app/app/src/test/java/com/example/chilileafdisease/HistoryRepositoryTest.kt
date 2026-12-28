@@ -3,6 +3,7 @@ package com.example.chilileafdisease
 import android.content.SharedPreferences
 import com.example.chilileafdisease.data.HistoryRepository
 import com.example.chilileafdisease.domain.HistoryRecord
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -61,7 +62,7 @@ class HistoryRepositoryTest {
     }
 
     @Test
-    fun `deserialize backward-compatible legacy unversioned JSONArray`() {
+    fun `deserialize backward-compatible legacy unversioned JSONArray`() = runTest {
         val legacyJson = """
             [
               {
@@ -91,7 +92,7 @@ class HistoryRepositoryTest {
     }
 
     @Test
-    fun `corrupted JSON and malformed records are handled safely without crashing`() {
+    fun `corrupted JSON and malformed records are handled safely without crashing`() = runTest {
         // 1. JSON terpotong / syntax rusak
         fakePrefs.edit().putString(HistoryRepository.KEY_DETECTIONS, "{\"schema_version\":1,\"records\":[{\"label\":").commit()
         assertTrue(repository.getHistory().isEmpty())
@@ -138,7 +139,7 @@ class HistoryRepositoryTest {
     }
 
     @Test
-    fun `recordDetection enforces max 30 records and deletes evicted photo files`() {
+    fun `recordDetection enforces max 30 records and deletes evicted photo files`() = runTest {
         for (i in 1..32) {
             val photoName = "scan_$i.jpg"
             File(photoDir, photoName).writeText("dummy_jpeg_$i")
@@ -165,7 +166,7 @@ class HistoryRepositoryTest {
     }
 
     @Test
-    fun `clearHistory removes stored records and deletes all photo files`() {
+    fun `clearHistory removes stored records and deletes all photo files`() = runTest {
         val photoFile = File(photoDir, "scan_to_clear.jpg").apply { writeText("img") }
         repository.recordDetection("Chili__Anthracnose", 0.93, photoFile.name, 1000L)
         assertEquals(1, repository.getHistory().size)

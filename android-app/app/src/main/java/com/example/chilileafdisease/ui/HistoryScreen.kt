@@ -71,7 +71,6 @@ fun HistoryScreen(
 
     HistoryScreenContent(
         uiState = ready,
-        resolvePhoto = { name -> viewModel.loadThumbnail(name) },
         onToggleExpanded = { key -> viewModel.toggleExpanded(key) },
         onRequestClear = { viewModel.requestClearConfirmation() },
         onDismissClear = { viewModel.dismissClearConfirmation() },
@@ -84,7 +83,6 @@ fun HistoryScreen(
 @Composable
 fun HistoryScreenContent(
     uiState: HistoryUiState.Ready,
-    resolvePhoto: (String) -> Bitmap?,
     onToggleExpanded: (String) -> Unit,
     onRequestClear: () -> Unit,
     onDismissClear: () -> Unit,
@@ -188,9 +186,7 @@ fun HistoryScreenContent(
                             } else {
                                 "Tanggal tidak tersedia"
                             },
-                            thumbnail = remember(record.photoFileName) {
-                                resolvePhoto(record.photoFileName)
-                            }
+                            thumbnail = uiState.thumbnails[record.photoFileName]
                         )
                     }
                 }

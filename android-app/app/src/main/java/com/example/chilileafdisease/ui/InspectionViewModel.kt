@@ -113,7 +113,7 @@ class InspectionViewModel @Inject constructor(
 
     fun isViewModelCleared(): Boolean = cleared.get()
 
-    fun createTempCameraUri(): Uri {
+    suspend fun createTempCameraUri(): Uri {
         val photoUri = cameraPhotoStorage.createTempPhotoUri()
         pendingCameraUri = photoUri
         return photoUri
@@ -146,7 +146,7 @@ class InspectionViewModel @Inject constructor(
         inputId: String,
         loader: suspend () -> ImageReadResult<T>,
         classifyBlock: suspend (T) -> PredictionResult,
-        historySaveBlock: (PredictionResult, T) -> Any? = { _, _ -> Unit }
+        historySaveBlock: suspend (PredictionResult, T) -> Any? = { _, _ -> Unit }
     ): Job {
         if (cleared.get()) {
             return Job().apply { cancel() }
@@ -202,7 +202,7 @@ class InspectionViewModel @Inject constructor(
         inputId: String,
         loader: suspend () -> ImageReadResult<T>,
         classifyBlock: suspend (T) -> PredictionResult,
-        historySaveBlock: (PredictionResult, T) -> Any?
+        historySaveBlock: suspend (PredictionResult, T) -> Any?
     ) {
         val currentActive = activeInferences.incrementAndGet()
         updatePeak(peakConcurrentInferences, currentActive)
