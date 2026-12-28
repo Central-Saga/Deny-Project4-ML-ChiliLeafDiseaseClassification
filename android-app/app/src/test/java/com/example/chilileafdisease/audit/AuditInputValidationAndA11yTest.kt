@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollTo
 import com.example.chilileafdisease.InMemorySharedPreferences
+import com.example.chilileafdisease.TestDispatcherProvider
 import com.example.chilileafdisease.core.DiagnosticRedactor
 import com.example.chilileafdisease.createTestInspectionViewModel
 import com.example.chilileafdisease.data.HistoryRepository
@@ -48,7 +49,7 @@ class AuditInputValidationAndA11yTest {
     private fun createViewModel(
         dispatcher: kotlinx.coroutines.CoroutineDispatcher
     ): InspectionViewModel {
-        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
+        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder(), TestDispatcherProvider(dispatcher))
         return createTestInspectionViewModel(repo, dispatcher)
     }
 

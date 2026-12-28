@@ -3,6 +3,7 @@ package com.example.chilileafdisease
 import android.content.SharedPreferences
 import com.example.chilileafdisease.data.HistoryRepository
 import com.example.chilileafdisease.domain.HistoryRecord
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +29,7 @@ class HistoryRepositoryTest {
     fun setUp() {
         fakePrefs = InMemorySharedPreferences()
         photoDir = tempFolder.newFolder("history_photos")
-        repository = HistoryRepository(fakePrefs, photoDir)
+        repository = HistoryRepository(fakePrefs, photoDir, TestDispatcherProvider(Dispatchers.Unconfined))
     }
 
     @Test

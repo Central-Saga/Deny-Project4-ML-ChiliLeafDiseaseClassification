@@ -66,7 +66,7 @@ class InspectionViewModelTest {
     fun setUp() {
         val prefs = InMemorySharedPreferences()
         val photoDir = tempFolder.newFolder("vm_photos")
-        repository = HistoryRepository(prefs, photoDir)
+        repository = HistoryRepository(prefs, photoDir, TestDispatcherProvider(Dispatchers.Unconfined))
         viewModel = createTestInspectionViewModel(repository)
     }
 

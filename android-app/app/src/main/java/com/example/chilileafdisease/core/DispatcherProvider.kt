@@ -1,7 +1,8 @@
 package com.example.chilileafdisease.core
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Penyedia CoroutineDispatcher lintas-lapisan agar konkurensi dapat diuji secara deterministik.
@@ -12,8 +13,9 @@ interface DispatcherProvider {
     val io: CoroutineDispatcher
 }
 
-class DefaultDispatcherProvider : DispatcherProvider {
-    override val main: CoroutineDispatcher = Dispatchers.Main
-    override val default: CoroutineDispatcher = Dispatchers.Default
-    override val io: CoroutineDispatcher = Dispatchers.IO
-}
+@Singleton
+class DefaultDispatcherProvider @Inject constructor(
+    @param:MainDispatcher override val main: CoroutineDispatcher,
+    @param:DefaultDispatcher override val default: CoroutineDispatcher,
+    @param:IoDispatcher override val io: CoroutineDispatcher
+) : DispatcherProvider
