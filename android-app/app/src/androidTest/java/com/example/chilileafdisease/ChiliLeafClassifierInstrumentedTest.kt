@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.chilileafdisease.domain.PredictionResult
 import com.example.chilileafdisease.ml.ChiliLeafClassifier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +30,7 @@ class ChiliLeafClassifierInstrumentedTest {
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        classifier = ChiliLeafClassifier(context)
+        classifier = ChiliLeafClassifier(context, Dispatchers.Default)
     }
 
     @After
@@ -66,7 +68,7 @@ class ChiliLeafClassifierInstrumentedTest {
     }
 
     @Test
-    fun realModel_predictsFreshLeafSample() {
+    fun realModel_predictsFreshLeafSample() = runBlocking {
         val result = classifier.classify(loadDrawable(R.drawable.guide_fresh_leaf))
         assertValidDistribution(result)
         assertEquals("Fresh Leaf", result.label)
@@ -74,7 +76,7 @@ class ChiliLeafClassifierInstrumentedTest {
     }
 
     @Test
-    fun realModel_predictsCercosporaSample() {
+    fun realModel_predictsCercosporaSample() = runBlocking {
         val result = classifier.classify(loadDrawable(R.drawable.guide_cercospora))
         assertValidDistribution(result)
         assertEquals("Cercospora Leaf Spot", result.label)
@@ -87,7 +89,7 @@ class ChiliLeafClassifierInstrumentedTest {
      * Gambar contoh dibundel di `app/src/androidTest/assets/samples/IMG_20250615_160853_933.jpg`.
      */
     @Test
-    fun realModel_predictsSampleFromPredictionErrorsCsv() {
+    fun realModel_predictsSampleFromPredictionErrorsCsv() = runBlocking {
         val testAssets = InstrumentationRegistry.getInstrumentation().context.assets
         val sampleName = "IMG_20250615_160853_933.jpg"
         val bitmap = testAssets.open("samples/$sampleName").use {

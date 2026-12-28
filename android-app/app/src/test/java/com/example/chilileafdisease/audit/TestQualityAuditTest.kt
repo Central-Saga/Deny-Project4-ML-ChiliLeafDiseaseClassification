@@ -12,7 +12,7 @@ import java.io.File
 class TestQualityAuditTest {
 
     private val expectedAuditIds: Set<String> = (
-        "AND-01.10,AND-02.10,AND-03.08,AND-03.09,AND-03.10,AND-04.10,AND-05.05,AND-05.07,AND-05.08," +
+        "AND-01.10,AND-02.10,AND-03.08,AND-03.09,AND-03.10,AND-04.10,AND-05.05,AND-05.06,AND-05.07,AND-05.08," +
             "AND-05.09,AND-05.10,AND-06.05,AND-06.06,AND-06.07,AND-06.08,AND-06.09,AND-07.03,AND-07.04," +
             "AND-07.05,AND-07.06,AND-07.07,AND-07.10,AND-08.02,AND-09.03,AND-09.04,AND-09.07,AND-09.08," +
             "AND-10.06,AND-10.07,AND-10.09,AND-11.04,AND-11.05,AND-11.06,AND-12.04,AND-12.05,AND-12.06," +
@@ -93,16 +93,16 @@ class TestQualityAuditTest {
         files.sumOf { file -> file.readText().windowed(needle.length, 1).count { it == needle } }
 
     @Test
-    fun auditFunctionsCoverExactly67IssueIndicators() {
+    fun auditFunctionsCoverExactly68IssueIndicators() {
         val declared = Regex("fun (audit_[A-Z]*_[0-9]*_[0-9]*)")
             .findAll(testSources.joinToString("\n") { it.readText() })
             .map { it.groupValues[1] }
             .toSet()
 
-        assertEquals(67, expectedAuditIds.size)
+        assertEquals(68, expectedAuditIds.size)
         assertEquals(emptySet<String>(), expectedAuditIds - declared)
         assertEquals(emptySet<String>(), declared - expectedAuditIds)
-        assertEquals(67, declared.size)
+        assertEquals(68, declared.size)
     }
 
     @Test
@@ -380,7 +380,7 @@ class TestQualityAuditTest {
         assertEquals(emptyList<String>(), hardcodedDispatchers)
 
         val classifierText = File(pkgRoot, "ml/ChiliLeafClassifier.kt").readText()
-        assertTrue(classifierText.contains("@Inject constructor"))
+        assertTrue(Regex("@Inject\\s+constructor").containsMatchIn(classifierText))
         val manualConstruction = nonDiMain.filter { f ->
             f.readText().contains("getOrCreateClassifier(")
         }.map { it.name }
@@ -409,5 +409,19 @@ class TestQualityAuditTest {
         assertTrue(inspectionText.contains("catch (ce: CancellationException)"))
         assertTrue(mainActText.contains("catch (ce: CancellationException)"))
         assertTrue(historyRepoText.contains("catch (ce: CancellationException)"))
+    }
+
+    @Test
+    fun mlClassifierUsesSuspendWithContextOnDefaultDispatcher() {
+        val pkgRoot = AuditRepoFiles.appFile("src/main/java/com/example/chilileafdisease")
+        val engineText = File(pkgRoot, "domain/LeafClassifierEngine.kt").readText()
+        val classifierText = File(pkgRoot, "ml/ChiliLeafClassifier.kt").readText()
+
+        assertTrue(engineText.contains("suspend fun classify("))
+        assertTrue(classifierText.contains("override suspend fun classify("))
+        assertTrue(classifierText.contains("withContext(defaultDispatcher)"))
+        assertTrue(classifierText.contains("@DefaultDispatcher"))
+        assertTrue(Regex("@Inject\\s+constructor").containsMatchIn(classifierText))
+        assertTrue(!classifierText.contains("Dispatchers.Default"))
     }
 }

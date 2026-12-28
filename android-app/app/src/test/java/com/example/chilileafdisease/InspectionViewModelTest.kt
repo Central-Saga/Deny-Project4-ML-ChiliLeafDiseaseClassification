@@ -54,7 +54,7 @@ internal fun createTestInspectionViewModel(
     historyStore: HistoryStore,
     dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
     engine: LeafClassifierEngine = object : LeafClassifierEngine {
-        override fun classify(bitmap: Bitmap, exifOrientation: Int): PredictionResult =
+        override suspend fun classify(bitmap: Bitmap, exifOrientation: Int): PredictionResult =
             PredictionResult("Fresh Leaf", 0.95f, mapOf("Fresh Leaf" to 0.95f))
 
         override fun close() = Unit

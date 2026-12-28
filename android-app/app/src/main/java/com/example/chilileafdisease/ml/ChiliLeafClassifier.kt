@@ -8,24 +8,50 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.media.ExifInterface
+import com.example.chilileafdisease.core.DefaultDispatcher
 import com.example.chilileafdisease.domain.LeafClassifierEngine
 import com.example.chilileafdisease.domain.PredictionResult
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.TensorBuffer
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
 
 /**
  * Implementasi [LeafClassifierEngine] berbasis LiteRT di lapisan `ml/`.
- * Inisialisasi interpreter dilakukan secara *lazy* pada pemanggilan [classify] pertama
- * agar injeksi Hilt di unit test JVM/Robolectric tidak memuat pustaka native secara eager.
+ * Seluruh inisialisasi interpreter, praproses, dan inferensi berjalan di luar main thread
+ * melalui `withContext(defaultDispatcher)` dengan sinkronisasi [Mutex].
  */
 @Singleton
-class ChiliLeafClassifier @Inject constructor(
-    @param:ApplicationContext private val context: Context
+class ChiliLeafClassifier internal constructor(
+    private val context: Context?,
+    private val defaultDispatcher: CoroutineDispatcher,
+    private val testInferenceOverride: ((Bitmap, Int) -> PredictionResult)?
 ) : LeafClassifierEngine {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
+    ) : this(
+        context = context,
+        defaultDispatcher = defaultDispatcher,
+        testInferenceOverride = null
+    )
+
+    internal constructor(
+        defaultDispatcher: CoroutineDispatcher,
+        inferenceRunner: (Bitmap, Int) -> PredictionResult
+    ) : this(
+        context = null,
+        defaultDispatcher = defaultDispatcher,
+        testInferenceOverride = inferenceRunner
+    )
 
     companion object {
         internal const val MODEL_NAME = "model.tflite"
@@ -132,21 +158,26 @@ class ChiliLeafClassifier @Inject constructor(
         val outputBuffers: List<TensorBuffer>
     )
 
+    private val inferenceMutex = Mutex()
+
     @Volatile
     private var session: RuntimeSession? = null
 
     @Synchronized
     private fun getOrCreateSession(): RuntimeSession {
         session?.let { return it }
+        val appContext = requireNotNull(context) {
+            "Context aplikasi diperlukan untuk memuat model LiteRT."
+        }
         val loadedLabels = validateLabels(
             parseLabels(
-                context.assets.open(LABELS_FILE)
+                appContext.assets.open(LABELS_FILE)
                     .bufferedReader()
                     .use { it.readText() }
             )
         )
         val compiled = CompiledModel.create(
-            context.assets,
+            appContext.assets,
             MODEL_NAME,
             CompiledModel.Options.CPU
         )
@@ -160,25 +191,29 @@ class ChiliLeafClassifier @Inject constructor(
         }
     }
 
-    @Synchronized
-    override fun classify(
+    override suspend fun classify(
         bitmap: Bitmap,
         exifOrientation: Int
-    ): PredictionResult {
-        val activeSession = getOrCreateSession()
-        val orientedBitmap = orientBitmap(bitmap, exifOrientation)
-        val input = try {
-            preprocessImage(orientedBitmap)
-        } finally {
-            if (orientedBitmap !== bitmap) {
-                orientedBitmap.recycle()
+    ): PredictionResult = withContext(defaultDispatcher) {
+        inferenceMutex.withLock {
+            testInferenceOverride?.let { runner ->
+                return@withLock runner(bitmap, exifOrientation)
             }
+            val activeSession = getOrCreateSession()
+            val orientedBitmap = orientBitmap(bitmap, exifOrientation)
+            val input = try {
+                preprocessImage(orientedBitmap)
+            } finally {
+                if (orientedBitmap !== bitmap) {
+                    orientedBitmap.recycle()
+                }
+            }
+
+            activeSession.inputBuffers[0].writeFloat(input)
+            activeSession.model.run(activeSession.inputBuffers, activeSession.outputBuffers)
+
+            buildPrediction(activeSession.labels, activeSession.outputBuffers[0].readFloat())
         }
-
-        activeSession.inputBuffers[0].writeFloat(input)
-        activeSession.model.run(activeSession.inputBuffers, activeSession.outputBuffers)
-
-        return buildPrediction(activeSession.labels, activeSession.outputBuffers[0].readFloat())
     }
 
     internal fun preprocessImage(bitmap: Bitmap): FloatArray {

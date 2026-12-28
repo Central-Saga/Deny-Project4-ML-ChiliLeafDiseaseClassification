@@ -1,5 +1,6 @@
 package com.example.chilileafdisease.audit
 
+import android.graphics.Bitmap
 import com.example.chilileafdisease.InMemorySharedPreferences
 import com.example.chilileafdisease.MainDispatcherRule
 import com.example.chilileafdisease.TestDispatcherProvider
@@ -7,11 +8,14 @@ import com.example.chilileafdisease.createTestInspectionViewModel
 import com.example.chilileafdisease.data.HistoryRepository
 import com.example.chilileafdisease.domain.ImageReadResult
 import com.example.chilileafdisease.domain.PredictionResult
+import com.example.chilileafdisease.ml.ChiliLeafClassifier
 import com.example.chilileafdisease.ui.InspectionUiState
 import com.example.chilileafdisease.ui.InspectionViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -23,12 +27,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class AuditConcurrencyAndStateTest {
 
     @get:Rule
@@ -77,6 +88,44 @@ class AuditConcurrencyAndStateTest {
         } finally {
             dispatcher.close()
             workerExecutor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun audit_AND_05_06() = runTest {
+        val callerThreadName = Thread.currentThread().name
+        val dispatchCount = AtomicInteger(0)
+        val executedThreadName = AtomicReference<String>("")
+        val mlExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "chili-ml-injected-dispatcher")
+        }
+        val delegateDispatcher = mlExecutor.asCoroutineDispatcher()
+        val trackingDispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                dispatchCount.incrementAndGet()
+                delegateDispatcher.dispatch(context, block)
+            }
+        }
+        try {
+            val classifier = ChiliLeafClassifier(trackingDispatcher) { _, _ ->
+                executedThreadName.set(Thread.currentThread().name)
+                PredictionResult(
+                    label = "Anthracnose",
+                    confidence = 0.94f,
+                    scores = mapOf("Anthracnose" to 0.94f)
+                )
+            }
+            val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+            val result = classifier.classify(bitmap)
+
+            assertTrue(dispatchCount.get() >= 1)
+            assertTrue(executedThreadName.get().startsWith("chili-ml-injected-dispatcher"))
+            assertNotEquals(callerThreadName, executedThreadName.get())
+            assertEquals("Anthracnose", result.label)
+            assertEquals(0.94f, result.confidence, 1e-6f)
+        } finally {
+            delegateDispatcher.close()
+            mlExecutor.shutdownNow()
         }
     }
 
