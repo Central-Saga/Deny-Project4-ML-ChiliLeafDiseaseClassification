@@ -1,0 +1,61 @@
+{
+  "loss": [
+    0.9512,
+    0.3317,
+    0.2092,
+    0.1797,
+    0.1342,
+    0.1145,
+    0.103,
+    0.0905,
+    0.083,
+    0.0796,
+    0.0646
+  ],
+  "val_loss": [
+    0.4557,
+    0.4219,
+    0.3234,
+    0.2905,
+    0.2959,
+    0.3123,
+    0.213,
+    0.2312,
+    0.2332,
+    0.2813,
+    0.2365
+  ],
+  "accuracy": [
+    0.6162,
+    0.8741,
+    0.9269,
+    0.9375,
+    0.9604,
+    0.9639,
+    0.9692,
+    0.9727,
+    0.9754,
+    0.9754,
+    0.9842
+  ],
+  "val_accuracy": [
+    0.8406,
+    0.8309,
+    0.8841,
+    0.8841,
+    0.8841,
+    0.8696,
+    0.9227,
+    0.913,
+    0.913,
+    0.8889,
+    0.8937
+  ],
+  "epochs": 11,
+  "best_epoch": 7,
+  "min_val_loss": 0.213,
+  "final_val_loss": 0.2365,
+  "final_to_min_val_loss_ratio": 1.110329,
+  "converged": true,
+  "source": "Extracted from original MobileNetV2 training log in git history (0025d73~1:ml/notebooks/chili_leaf_training.ipynb, cell 27) matching ml/results/training_curves.png (EarlyStopping monitor=val_loss, patience=4, restore_best_weights=True, seed=42)"
+}

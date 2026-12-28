@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
 import random
 import sys
@@ -22,6 +23,81 @@ DEFAULT_SPLITS_DIR = ROOT / "data" / "splits"
 DEFAULT_IMAGES_DIR = ROOT / "ml" / "data"
 DEFAULT_CONTRACT_DIR = ROOT / "ml-contract"
 DEFAULT_OUTPUT_DIR = ROOT / "ml" / "models"
+DEFAULT_HISTORY_PATH = ROOT / "reports" / "history.json"
+REQUIRED_HISTORY_KEYS = ("loss", "val_loss", "accuracy", "val_accuracy")
+
+
+def validate_training_history(
+    history: dict[str, list[float]],
+    max_ratio: float = 1.5,
+) -> dict[str, Any]:
+    """Validate training history for ML-06.07: finite metrics and non-divergent val_loss."""
+    for key in ("loss", "val_loss"):
+        if key not in history:
+            raise ValueError(f"Training history missing required metric key: {key!r}")
+
+    loss = history["loss"]
+    val_loss = history["val_loss"]
+    if not isinstance(loss, list) or not isinstance(val_loss, list):
+        raise ValueError("loss and val_loss must be lists of numeric values")
+    if len(loss) < 2 or len(loss) != len(val_loss):
+        raise ValueError(
+            f"loss ({len(loss)}) and val_loss ({len(val_loss)}) must have identical length >= 2"
+        )
+
+    for key, values in history.items():
+        if key not in REQUIRED_HISTORY_KEYS:
+            continue
+        if not isinstance(values, list) or len(values) != len(loss):
+            raise ValueError(f"Metric {key!r} must be a list of length {len(loss)}")
+        for idx, value in enumerate(values):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"Metric {key}[{idx}] must be numeric, got {type(value).__name__}")
+            if not math.isfinite(float(value)):
+                raise ValueError(f"Metric {key}[{idx}] is not finite (NaN/Inf): {value!r}")
+
+    min_val_loss = min(float(v) for v in val_loss)
+    final_val_loss = float(val_loss[-1])
+    if min_val_loss <= 0.0:
+        raise ValueError(f"min(val_loss) must be > 0, got {min_val_loss}")
+
+    ratio = final_val_loss / min_val_loss
+    if ratio > max_ratio:
+        raise ValueError(
+            f"Validation loss diverged: final_val_loss={final_val_loss:.6f} > "
+            f"{max_ratio} * min_val_loss={min_val_loss:.6f} (ratio={ratio:.6f})"
+        )
+
+    best_epoch = min(range(len(val_loss)), key=lambda i: float(val_loss[i])) + 1
+    return {
+        "epochs": len(val_loss),
+        "best_epoch": best_epoch,
+        "min_val_loss": round(min_val_loss, 6),
+        "final_val_loss": round(final_val_loss, 6),
+        "final_to_min_val_loss_ratio": round(ratio, 6),
+        "converged": True,
+    }
+
+
+def write_training_history(
+    history: dict[str, list[float]],
+    output_path: Path = DEFAULT_HISTORY_PATH,
+    source: str = "ml/train.py",
+    max_ratio: float = 1.5,
+) -> dict[str, Any]:
+    """Validate, round to <= 6 decimals, and persist reports/history.json (UTF-8 no BOM, LF)."""
+    summary = validate_training_history(history, max_ratio=max_ratio)
+    payload: dict[str, Any] = {}
+    for key in REQUIRED_HISTORY_KEYS:
+        if key in history:
+            payload[key] = [round(float(v), 6) for v in history[key]]
+    payload.update(summary)
+    payload["source"] = source
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    rendered = json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    output_path.write_bytes(rendered.replace("\r\n", "\n").encode("utf-8"))
+    return payload
 
 
 def load_contract_labels(contract_dir: Path) -> list[str]:
@@ -157,6 +233,7 @@ def run_training(
     batch_size: int,
     learning_rate: float,
     seed: int,
+    history_path: Path = DEFAULT_HISTORY_PATH,
 ) -> dict[str, Any]:
     set_deterministic_seed(seed)
     plan = build_training_plan(
@@ -234,10 +311,17 @@ def run_training(
         verbose=1,
     )
 
+    history_payload = write_training_history(
+        history={k: [float(v) for v in vals] for k, vals in history.history.items()},
+        output_path=history_path,
+        source=f"ml/train.py (seed={seed}, epochs={epochs})",
+    )
     best_val_acc = max(history.history.get("val_accuracy", [0.0]))
     plan["status"] = "completed"
     plan["best_val_accuracy"] = round(float(best_val_acc), 6)
     plan["output_model_path"] = str(checkpoint_path)
+    plan["history_path"] = str(history_path)
+    plan["converged"] = history_payload["converged"]
     return plan
 
 
@@ -249,6 +333,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--images-dir", type=Path, default=DEFAULT_IMAGES_DIR)
     parser.add_argument("--contract-dir", type=Path, default=DEFAULT_CONTRACT_DIR)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--history-path", type=Path, default=DEFAULT_HISTORY_PATH)
     parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
@@ -294,6 +379,7 @@ def main(argv: list[str] | None = None) -> int:
         batch_size=args.batch_size,
         learning_rate=args.learning_rate,
         seed=args.seed,
+        history_path=args.history_path,
     )
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
