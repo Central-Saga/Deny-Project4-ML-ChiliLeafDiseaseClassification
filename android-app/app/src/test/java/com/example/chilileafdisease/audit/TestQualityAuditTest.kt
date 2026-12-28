@@ -480,4 +480,42 @@ class TestQualityAuditTest {
         assertTrue(proguardText.contains("-assumenosideeffects class android.util.Log"))
         assertTrue(appGradleText.contains("buildConfig = true"))
     }
+
+    @Test
+    fun mlAdapterSealedResultMetadataBufferAndBoundedDecodeAreEnforced() {
+        val pkgRoot = AuditRepoFiles.appFile("src/main/java/com/example/chilileafdisease")
+        val kotlinMain = pkgRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+
+        val sdkImportRegex = Regex("""com\.google\.ai\.edge\.litert|org\.tensorflow\.lite|ai\.onnxruntime""")
+        val sdkImporters = kotlinMain.filter { sdkImportRegex.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals(listOf("ChiliLeafClassifier.kt"), sdkImporters)
+
+        val classifierText = File(pkgRoot, "ml/ChiliLeafClassifier.kt").readText()
+        assertTrue(classifierText.contains("Mutex()"))
+        assertTrue(classifierText.contains("override fun close()"))
+        assertTrue(classifierText.contains("MANIFEST_FILE"))
+        assertTrue(classifierText.contains("computeTensorElementCount"))
+        assertTrue(!classifierText.contains("FloatArray(targetSize * targetSize * NUM_CHANNELS)"))
+        assertTrue(!classifierText.contains("224 * 224 * 3"))
+
+        val sealedResultText = File(pkgRoot, "domain/ClassificationResult.kt").readText()
+        assertTrue(sealedResultText.contains("sealed interface ClassificationResult"))
+        val branches = Regex("""data\s+(?:class|object)\s+[A-Za-z0-9_]+""").findAll(sealedResultText).count()
+        assertTrue("Sealed ClassificationResult wajib punya >= 3 cabang, ditemukan $branches", branches >= 3)
+
+        val decodeRegex = Regex("""BitmapFactory\.decode(?:Stream|ByteArray|File)\s*\(|ImageDecoder\.decodeBitmap\s*\(""")
+        val unguardedDecoders = kotlinMain.filter { f ->
+            val text = f.readText()
+            decodeRegex.containsMatchIn(text) &&
+                (!text.contains("inJustDecodeBounds = true") || !text.contains("validateDimensions(") || !text.contains("computeInSampleSize("))
+        }.map { it.name }
+        assertEquals(emptyList<String>(), unguardedDecoders)
+
+        val uiFiles = File(pkgRoot, "ui").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val hardcodedUiThresholds = uiFiles.filter { Regex("""\b0\.70?f?\b""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals(emptyList<String>(), hardcodedUiThresholds)
+
+        val libsTomlText = AuditRepoFiles.repoFile("android-app/gradle/libs.versions.toml").readText()
+        assertTrue(libsTomlText.contains("litert ="))
+    }
 }

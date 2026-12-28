@@ -51,4 +51,29 @@ object AbstainPolicy {
             )
         }
     }
+
+    fun toClassificationResult(
+        prediction: PredictionResult,
+        threshold: Float = DEFAULT_CONFIDENCE_THRESHOLD
+    ): ClassificationResult {
+        if (!prediction.confidence.isFinite()) {
+            return ClassificationResult.Failure(
+                errorCode = "INVALID_CONFIDENCE",
+                message = "Confidence hasil inferensi tidak valid."
+            )
+        }
+        val decision = evaluate(prediction, threshold)
+        return if (decision.isAbstained) {
+            ClassificationResult.Uncertain(
+                prediction = prediction,
+                threshold = threshold,
+                guidance = decision.userGuidance
+            )
+        } else {
+            ClassificationResult.Confident(
+                prediction = prediction,
+                guidance = decision.userGuidance
+            )
+        }
+    }
 }

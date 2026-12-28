@@ -3,10 +3,10 @@ package com.example.chilileafdisease.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.example.chilileafdisease.core.DispatcherProvider
 import com.example.chilileafdisease.domain.HistoryRecord
 import com.example.chilileafdisease.domain.HistoryStore
+import com.example.chilileafdisease.domain.ImageReadResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +48,7 @@ class HistoryRepository internal constructor(
         const val PHOTO_DIR_NAME = "history_photos"
         const val SCHEMA_VERSION = 1
         const val MAX_RECORDS = 30
+        const val THUMBNAIL_MAX_SIDE_PX = 300
 
         internal fun serializeRecords(
             records: List<HistoryRecord>,
@@ -207,16 +208,11 @@ class HistoryRepository internal constructor(
     override suspend fun loadPhotoThumbnail(photoFileName: String): Bitmap? = withContext(dispatchers.io) {
         val file = resolvePhotoFileSync(photoFileName) ?: return@withContext null
         try {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.absolutePath, bounds)
-            var sample = 1
-            while (bounds.outWidth / sample > 300 || bounds.outHeight / sample > 300) {
-                sample *= 2
+            when (val decoded = BoundedBitmapDecoder.decodeBoundedFile(file, maxSidePx = THUMBNAIL_MAX_SIDE_PX)) {
+                is ImageReadResult.Success -> decoded.value
+                is ImageReadResult.Empty,
+                is ImageReadResult.Failure -> null
             }
-            BitmapFactory.decodeFile(
-                file.absolutePath,
-                BitmapFactory.Options().apply { inSampleSize = sample }
-            )
         } catch (ce: CancellationException) {
             throw ce
         } catch (_: Exception) {

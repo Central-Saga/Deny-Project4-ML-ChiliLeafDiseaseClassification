@@ -2,7 +2,6 @@ package com.example.chilileafdisease.data
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -34,11 +33,7 @@ class ImageRepository @Inject constructor(
         when (rawResult) {
             is ImageReadResult.Empty -> rawResult
             is ImageReadResult.Failure -> rawResult
-            is ImageReadResult.Success -> when (val validated = ImageInputValidator.validateEncodedImage(rawResult.value)) {
-                is ImageReadResult.Empty -> validated
-                is ImageReadResult.Failure -> validated
-                is ImageReadResult.Success -> decodeOrientedBitmap(validated.value)
-            }
+            is ImageReadResult.Success -> decodeOrientedBitmap(rawResult.value)
         }
     }
 
@@ -69,28 +64,13 @@ class ImageRepository @Inject constructor(
             ExifInterface.ORIENTATION_NORMAL
         }
 
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        val dimCheck = ImageInputValidator.validateDimensions(bounds.outWidth, bounds.outHeight)
-        if (dimCheck is ImageReadResult.Failure) {
-            return dimCheck
-        }
-
-        val sampleSize = ImageInputValidator.computeInSampleSize(bounds.outWidth, bounds.outHeight)
-        val decoded = BitmapFactory.decodeByteArray(
-            bytes,
-            0,
-            bytes.size,
-            BitmapFactory.Options().apply {
-                inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+        return when (val decoded = BoundedBitmapDecoder.decodeBoundedBytes(bytes)) {
+            is ImageReadResult.Empty -> decoded
+            is ImageReadResult.Failure -> decoded
+            is ImageReadResult.Success -> {
+                val oriented = ExifOrientationHelper.applyExifOrientation(decoded.value, exifOrientation)
+                ImageReadResult.Success(oriented)
             }
-        ) ?: return ImageReadResult.Failure(
-            code = ImageReadResult.FailureCode.CORRUPTED_STREAM,
-            userMessage = "Gagal membaca piksel gambar."
-        )
-
-        val oriented = ExifOrientationHelper.applyExifOrientation(decoded, exifOrientation)
-        return ImageReadResult.Success(oriented)
+        }
     }
 }
