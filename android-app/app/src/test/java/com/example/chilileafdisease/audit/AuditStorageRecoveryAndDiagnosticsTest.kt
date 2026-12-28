@@ -69,7 +69,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_10_07() {
+    fun audit_AND_10_07() = runTest {
         val prefs = InMemorySharedPreferences()
         val repo = HistoryRepository(prefs, tempFolder.newFolder("recover_photos"))
         prefs.edit().putString(HistoryRepository.KEY_DETECTIONS, "{\"schema_version\":1,\"records\":[{\"lab").commit()
@@ -82,7 +82,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_10_09() {
+    fun audit_AND_10_09() = runTest {
         val photoDir = tempFolder.newFolder("delete_photos")
         val repo = HistoryRepository(InMemorySharedPreferences(), photoDir)
         val keepFile = File(photoDir, "scan_keep.jpg").apply { writeText("keep") }
@@ -98,7 +98,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_11_04() {
+    fun audit_AND_11_04() = runTest {
         val prefs = InMemorySharedPreferences()
         val photoDir = tempFolder.newFolder("reopen_photos")
         HistoryRepository(prefs, photoDir).recordDetection("Leaf Curl Disease", 0.87, "scan_a.jpg", 5000L)
@@ -109,7 +109,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_11_05() {
+    fun audit_AND_11_05() = runTest {
         val prefs = InMemorySharedPreferences()
         val repo = HistoryRepository(prefs, tempFolder.newFolder("migrate_photos"))
         val legacy = "[{\"label\":\"Cercospora Leaf Spot\",\"confidence\":0.9,\"timestamp\":100,\"photo_file\":\"scan_old.jpg\"}]"
@@ -125,7 +125,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_11_06() {
+    fun audit_AND_11_06() = runTest {
         val photoDir = tempFolder.newFolder("atomic_photos")
         val backing = InMemorySharedPreferences()
         val seeded = HistoryRepository(backing, photoDir)
@@ -282,7 +282,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_15_07() {
+    fun audit_AND_15_07() = runTest {
         val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder("cap_photos"))
         repeat(HistoryRepository.MAX_RECORDS + 10) { i ->
             repo.recordDetection("Fresh Leaf", 0.9, "", i.toLong())
@@ -294,7 +294,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_15_08() {
+    fun audit_AND_15_08() = runTest {
         val cameraDir = tempFolder.newFolder("camera_images")
         val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder("hp"))
         repeat(8) { i ->
@@ -340,7 +340,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     }
 
     @Test
-    fun audit_AND_19_08() {
+    fun audit_AND_19_08() = runTest {
         val base = tempFolder.newFolder("private_base")
         val photoDir = File(base, HistoryRepository.PHOTO_DIR_NAME).apply { mkdirs() }
         File(base, "outside_secret.txt").writeText("secret")

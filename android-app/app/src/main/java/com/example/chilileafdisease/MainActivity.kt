@@ -8,12 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.example.chilileafdisease.core.DiagnosticRedactor
 import com.example.chilileafdisease.domain.NavigationGuard
 import com.example.chilileafdisease.ui.ChiliLeafTheme
 import com.example.chilileafdisease.ui.InspectionScreen
 import com.example.chilileafdisease.ui.InspectionViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -77,12 +79,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchCamera() {
-        try {
-            cameraLauncher.launch(viewModel.createTempCameraUri())
-        } catch (e: Exception) {
-            val message = "Gagal membuka kamera. Periksa akses kamera dan coba kembali."
-            viewModel.onCameraLaunchError(message, DiagnosticRedactor.sanitizeForUi(e))
-            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            try {
+                val photoUri = viewModel.createTempCameraUri()
+                cameraLauncher.launch(photoUri)
+            } catch (e: Exception) {
+                val message = "Gagal membuka kamera. Periksa akses kamera dan coba kembali."
+                viewModel.onCameraLaunchError(message, DiagnosticRedactor.sanitizeForUi(e))
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

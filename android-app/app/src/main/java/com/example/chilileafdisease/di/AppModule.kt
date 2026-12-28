@@ -6,13 +6,14 @@ import com.example.chilileafdisease.core.AppLogger
 import com.example.chilileafdisease.core.DefaultDispatcherProvider
 import com.example.chilileafdisease.core.DispatcherProvider
 import com.example.chilileafdisease.data.HistoryRepository
-import com.example.chilileafdisease.data.LocalImageSource
+import com.example.chilileafdisease.data.ImageRepository
 import com.example.chilileafdisease.domain.AbstainPolicy
 import com.example.chilileafdisease.domain.CameraPhotoStorage
 import com.example.chilileafdisease.domain.HistoryStore
 import com.example.chilileafdisease.domain.ImageSourceReader
 import com.example.chilileafdisease.domain.LeafClassifierEngine
 import com.example.chilileafdisease.ml.ChiliLeafClassifier
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,8 +22,8 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Modul Hilt DI produksi yang mengikat implementasi `data/` dan `ml/` ke antarmuka `domain/`
- * serta menyediakan utilitas `core/`.
+ * Modul Hilt DI produksi yang menyediakan utilitas `core/`, `ml/`, dan mengikat
+ * seluruh `*Repository` di `data/` melalui `@Binds` (tanpa instansiasi manual).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -38,30 +39,6 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideHistoryStore(
-        @ApplicationContext context: Context
-    ): HistoryStore = HistoryRepository.create(context)
-
-    @Provides
-    @Singleton
-    fun provideLocalImageSource(
-        @ApplicationContext context: Context
-    ): LocalImageSource = LocalImageSource(context)
-
-    @Provides
-    @Singleton
-    fun provideImageSourceReader(
-        localImageSource: LocalImageSource
-    ): ImageSourceReader = localImageSource
-
-    @Provides
-    @Singleton
-    fun provideCameraPhotoStorage(
-        localImageSource: LocalImageSource
-    ): CameraPhotoStorage = localImageSource
-
-    @Provides
-    @Singleton
     fun provideLeafClassifierEngine(
         @ApplicationContext context: Context
     ): LeafClassifierEngine = ChiliLeafClassifier(context)
@@ -69,4 +46,21 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAbstainPolicy(): AbstainPolicy = AbstainPolicy
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryBindingsModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindHistoryStore(impl: HistoryRepository): HistoryStore
+
+    @Binds
+    @Singleton
+    abstract fun bindImageSourceReader(impl: ImageRepository): ImageSourceReader
+
+    @Binds
+    @Singleton
+    abstract fun bindCameraPhotoStorage(impl: ImageRepository): CameraPhotoStorage
 }

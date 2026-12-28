@@ -1,11 +1,13 @@
 package com.example.chilileafdisease.ui
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.chilileafdisease.domain.HistoryStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface HomeUiState {
@@ -21,14 +23,17 @@ class HomeViewModel @Inject constructor(
     private val historyStore: HistoryStore
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<HomeUiState>(
-        HomeUiState.Ready(savedHistoryCount = historyStore.getHistory().size)
-    )
+    private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Ready())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    init {
+        refreshSummary()
+    }
+
     fun refreshSummary() {
-        _uiState.value = HomeUiState.Ready(
-            savedHistoryCount = historyStore.getHistory().size
-        )
+        viewModelScope.launch {
+            val count = historyStore.getHistory().size
+            _uiState.value = HomeUiState.Ready(savedHistoryCount = count)
+        }
     }
 }
