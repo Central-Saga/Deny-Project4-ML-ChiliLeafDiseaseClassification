@@ -2,6 +2,7 @@ package com.example.chilileafdisease.audit
 
 import android.content.SharedPreferences
 import com.example.chilileafdisease.InMemorySharedPreferences
+import com.example.chilileafdisease.TestDispatcherProvider
 import com.example.chilileafdisease.core.AppLogger
 import com.example.chilileafdisease.createTestInspectionViewModel
 import com.example.chilileafdisease.data.HistoryRepository
@@ -14,6 +15,7 @@ import com.example.chilileafdisease.ml.ChiliLeafClassifier
 import com.example.chilileafdisease.ui.InspectionUiState
 import com.example.chilileafdisease.ui.InspectionViewModel
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -36,11 +38,17 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
+    private fun testRepo(
+        prefs: SharedPreferences = InMemorySharedPreferences(),
+        photoDir: File = tempFolder.newFolder(),
+        dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined
+    ): HistoryRepository = HistoryRepository(prefs, photoDir, TestDispatcherProvider(dispatcher))
+
     private fun newViewModel(
         dispatcher: kotlinx.coroutines.CoroutineDispatcher,
         sink: (String) -> Unit = {}
     ): InspectionViewModel {
-        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
+        val repo = testRepo(dispatcher = dispatcher)
         return createTestInspectionViewModel(
             historyStore = repo,
             dispatcher = dispatcher,
@@ -71,7 +79,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     @Test
     fun audit_AND_10_07() = runTest {
         val prefs = InMemorySharedPreferences()
-        val repo = HistoryRepository(prefs, tempFolder.newFolder("recover_photos"))
+        val repo = testRepo(prefs, tempFolder.newFolder("recover_photos"))
         prefs.edit().putString(HistoryRepository.KEY_DETECTIONS, "{\"schema_version\":1,\"records\":[{\"lab").commit()
 
         assertTrue(repo.getHistory().isEmpty())
@@ -84,7 +92,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     @Test
     fun audit_AND_10_09() = runTest {
         val photoDir = tempFolder.newFolder("delete_photos")
-        val repo = HistoryRepository(InMemorySharedPreferences(), photoDir)
+        val repo = testRepo(InMemorySharedPreferences(), photoDir)
         val keepFile = File(photoDir, "scan_keep.jpg").apply { writeText("keep") }
         val dropFile = File(photoDir, "scan_drop.jpg").apply { writeText("drop") }
         repo.recordDetection("Fresh Leaf", 0.9, keepFile.name, 1000L)
@@ -101,9 +109,9 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     fun audit_AND_11_04() = runTest {
         val prefs = InMemorySharedPreferences()
         val photoDir = tempFolder.newFolder("reopen_photos")
-        HistoryRepository(prefs, photoDir).recordDetection("Leaf Curl Disease", 0.87, "scan_a.jpg", 5000L)
+        testRepo(prefs, photoDir).recordDetection("Leaf Curl Disease", 0.87, "scan_a.jpg", 5000L)
 
-        val reopened = HistoryRepository(prefs, photoDir).getHistory()
+        val reopened = testRepo(prefs, photoDir).getHistory()
         assertEquals(1, reopened.size)
         assertEquals(HistoryRecord("Leaf Curl Disease", 0.87, 5000L, "scan_a.jpg"), reopened[0])
     }
@@ -111,7 +119,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     @Test
     fun audit_AND_11_05() = runTest {
         val prefs = InMemorySharedPreferences()
-        val repo = HistoryRepository(prefs, tempFolder.newFolder("migrate_photos"))
+        val repo = testRepo(prefs, tempFolder.newFolder("migrate_photos"))
         val legacy = "[{\"label\":\"Cercospora Leaf Spot\",\"confidence\":0.9,\"timestamp\":100,\"photo_file\":\"scan_old.jpg\"}]"
         prefs.edit().putString(HistoryRepository.KEY_DETECTIONS, legacy).commit()
 
@@ -128,11 +136,11 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     fun audit_AND_11_06() = runTest {
         val photoDir = tempFolder.newFolder("atomic_photos")
         val backing = InMemorySharedPreferences()
-        val seeded = HistoryRepository(backing, photoDir)
+        val seeded = testRepo(backing, photoDir)
         val photo = File(photoDir, "scan_atomic.jpg").apply { writeText("img") }
         seeded.recordDetection("Anthracnose", 0.9, photo.name, 10L)
 
-        val failingRepo = HistoryRepository(CommitFailingPrefs(backing), photoDir)
+        val failingRepo = testRepo(CommitFailingPrefs(backing), photoDir)
         assertFalse(failingRepo.deleteRecord(10L, photo.name))
         assertTrue(photo.exists())
         assertEquals(1, seeded.getHistory().size)
@@ -283,7 +291,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
 
     @Test
     fun audit_AND_15_07() = runTest {
-        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder("cap_photos"))
+        val repo = testRepo(InMemorySharedPreferences(), tempFolder.newFolder("cap_photos"))
         repeat(HistoryRepository.MAX_RECORDS + 10) { i ->
             repo.recordDetection("Fresh Leaf", 0.9, "", i.toLong())
         }
@@ -296,7 +304,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
     @Test
     fun audit_AND_15_08() = runTest {
         val cameraDir = tempFolder.newFolder("camera_images")
-        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder("hp"))
+        val repo = testRepo(InMemorySharedPreferences(), tempFolder.newFolder("hp"))
         repeat(8) { i ->
             File(cameraDir, "chili_leaf_$i.jpg").apply {
                 writeText("x")
@@ -345,7 +353,7 @@ class AuditStorageRecoveryAndDiagnosticsTest {
         val photoDir = File(base, HistoryRepository.PHOTO_DIR_NAME).apply { mkdirs() }
         File(base, "outside_secret.txt").writeText("secret")
         File(photoDir, "scan_inside.jpg").writeText("img")
-        val repo = HistoryRepository(InMemorySharedPreferences(), photoDir)
+        val repo = testRepo(InMemorySharedPreferences(), photoDir)
 
         assertNull(repo.resolvePhotoFile("../outside_secret.txt"))
         assertEquals("scan_inside.jpg", repo.resolvePhotoFile("scan_inside.jpg")?.name)

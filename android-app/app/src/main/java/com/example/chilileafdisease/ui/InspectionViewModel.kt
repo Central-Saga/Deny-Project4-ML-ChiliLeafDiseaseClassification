@@ -83,10 +83,7 @@ class InspectionViewModel @Inject constructor(
     val uiState: StateFlow<InspectionUiState> = _uiState.asStateFlow()
 
     @Volatile
-    private var cachedEngine: LeafClassifierEngine? = null
-
-    @Volatile
-    var classifierLoadCount: Int = 0
+    var classifierLoadCount: Int = 1
         private set
 
     var pendingCameraUri: Uri? = null
@@ -123,7 +120,7 @@ class InspectionViewModel @Inject constructor(
         return submitClassification(
             inputId = uri.toString(),
             loader = { imageSourceReader.readBitmap(uri) },
-            classifyBlock = { bitmap -> getOrCreateClassifier().classify(bitmap) },
+            classifyBlock = { bitmap -> classifierEngine.classify(bitmap) },
             historySaveBlock = { result, bitmap ->
                 historyStore.saveDetection(
                     label = result.label,
@@ -320,14 +317,7 @@ class InspectionViewModel @Inject constructor(
         )
     }
 
-    @Synchronized
-    internal fun getOrCreateClassifier(): LeafClassifierEngine {
-        cachedEngine?.let { return it }
-        return classifierEngine.also {
-            cachedEngine = it
-            classifierLoadCount++
-        }
-    }
+    internal fun injectedClassifierEngine(): LeafClassifierEngine = classifierEngine
 
     internal fun clearForTest() {
         onCleared()
@@ -339,9 +329,6 @@ class InspectionViewModel @Inject constructor(
         activeJob?.cancel()
         activeJob = null
         scope.cancel()
-        val engineToClose = cachedEngine
-        cachedEngine = null
-        runCatching { engineToClose?.close() }
         super.onCleared()
     }
 }

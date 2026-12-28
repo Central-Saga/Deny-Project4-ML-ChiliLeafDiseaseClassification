@@ -20,6 +20,16 @@ if (keystorePropertiesFile.exists()) {
 
 val mlContractDir = rootProject.file("../ml-contract")
 val generatedMlAssetsDir = layout.buildDirectory.dir("generated/mlAssets")
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+val robolectricSdk34 by configurations.creating
+val robolectricSdk35 by configurations.creating
+
+val prepareRobolectricSdk by tasks.registering(Sync::class) {
+    description = "Copies Robolectric pre-instrumented Android SDK 34/35 jars resolved by Gradle for offline unit tests"
+    from(robolectricSdk34)
+    from(robolectricSdk35)
+    into(robolectricDepsDir)
+}
 
 val syncMlAssets by tasks.registering(Sync::class) {
     description = "Syncs ML contract artifacts (model.tflite, model_manifest.json, labels.txt, normalization.json) from ml-contract/ into generated assets with SHA-256 verification"
@@ -170,10 +180,20 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.isReturnDefaultValues = true
+        unitTests.all { test ->
+            test.systemProperty("robolectric.offline", "true")
+            test.systemProperty("robolectric.dependency.dir", robolectricDepsDir.get().asFile.absolutePath)
+        }
     }
 }
 
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectricSdk)
+}
+
 dependencies {
+    robolectricSdk34(libs.robolectric.sdk.u)
+    robolectricSdk35(libs.robolectric.sdk.v)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)

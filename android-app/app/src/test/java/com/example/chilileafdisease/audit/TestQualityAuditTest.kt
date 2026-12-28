@@ -328,4 +328,62 @@ class TestQualityAuditTest {
         }
         assertEquals(emptyList<String>(), storageImportViolations)
     }
+
+    @Test
+    fun hiltModulesBindsInjectConstructorsAndDispatcherQualifiersAreEnforced() {
+        val pkgRoot = AuditRepoFiles.appFile("src/main/java/com/example/chilileafdisease")
+        val appText = File(pkgRoot, "ChiliLeafApp.kt").readText()
+        assertTrue(appText.contains("@HiltAndroidApp"))
+
+        val activities = pkgRoot.listFiles()
+            ?.filter { it.isFile && it.name.endsWith("Activity.kt") }
+            .orEmpty()
+        assertEquals(4, activities.size)
+        for (act in activities) {
+            assertTrue("${act.name} wajib @AndroidEntryPoint", act.readText().contains("@AndroidEntryPoint"))
+        }
+
+        val diText = File(pkgRoot, "di").walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .joinToString("\n") { it.readText() }
+        assertTrue(diText.contains("@Module"))
+        assertTrue(diText.contains("@InstallIn(SingletonComponent::class)"))
+        assertTrue(diText.contains("@Binds"))
+        assertTrue(diText.contains("@DefaultDispatcher"))
+        assertTrue(diText.contains("@IoDispatcher"))
+
+        val domainInterfaces = File(pkgRoot, "domain").walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { f ->
+                Regex("""(?m)^(?:fun\s+)?interface\s+([A-Za-z0-9_]+)""")
+                    .findAll(f.readText())
+                    .map { it.groupValues[1] }
+                    .toList()
+            }
+            .toList()
+        assertTrue(domainInterfaces.isNotEmpty())
+        val unbound = domainInterfaces.filter { iface -> !Regex(""":\s*$iface\b""").containsMatchIn(diText) }
+        assertEquals(emptyList<String>(), unbound)
+
+        val qualifiersText = File(pkgRoot, "core/DispatcherQualifiers.kt").readText()
+        assertTrue(qualifiersText.contains("@Qualifier"))
+        assertTrue(qualifiersText.contains("annotation class DefaultDispatcher"))
+        assertTrue(qualifiersText.contains("annotation class IoDispatcher"))
+
+        val nonDiMain = pkgRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && !it.path.contains("${File.separator}di${File.separator}") }
+            .toList()
+        val hardcodedDispatchers = nonDiMain.filter { f ->
+            val t = f.readText()
+            t.contains("Dispatchers.IO") || t.contains("Dispatchers.Default") || t.contains("Dispatchers.Main")
+        }.map { it.name }
+        assertEquals(emptyList<String>(), hardcodedDispatchers)
+
+        val classifierText = File(pkgRoot, "ml/ChiliLeafClassifier.kt").readText()
+        assertTrue(classifierText.contains("@Inject constructor"))
+        val manualConstruction = nonDiMain.filter { f ->
+            f.readText().contains("getOrCreateClassifier(")
+        }.map { it.name }
+        assertEquals(emptyList<String>(), manualConstruction)
+    }
 }

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import com.example.chilileafdisease.core.DefaultDispatcherProvider
 import com.example.chilileafdisease.core.DispatcherProvider
 import com.example.chilileafdisease.domain.HistoryRecord
 import com.example.chilileafdisease.domain.HistoryStore
@@ -40,15 +39,6 @@ class HistoryRepository internal constructor(
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
         photoDirectory = File(context.applicationContext.filesDir, PHOTO_DIR_NAME),
         dispatchers = dispatchers
-    )
-
-    internal constructor(
-        prefs: SharedPreferences,
-        photoDirectory: File
-    ) : this(
-        prefs = prefs,
-        photoDirectory = photoDirectory,
-        dispatchers = DefaultDispatcherProvider()
     )
 
     companion object {

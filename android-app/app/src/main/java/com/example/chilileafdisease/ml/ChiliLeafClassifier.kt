@@ -12,6 +12,9 @@ import com.example.chilileafdisease.domain.LeafClassifierEngine
 import com.example.chilileafdisease.domain.PredictionResult
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.TensorBuffer
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.math.min
 
 /**
@@ -19,8 +22,9 @@ import kotlin.math.min
  * Inisialisasi interpreter dilakukan secara *lazy* pada pemanggilan [classify] pertama
  * agar injeksi Hilt di unit test JVM/Robolectric tidak memuat pustaka native secara eager.
  */
-class ChiliLeafClassifier(
-    private val context: Context
+@Singleton
+class ChiliLeafClassifier @Inject constructor(
+    @param:ApplicationContext private val context: Context
 ) : LeafClassifierEngine {
 
     companion object {

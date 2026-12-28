@@ -9,6 +9,7 @@ import com.example.chilileafdisease.GuideActivity
 import com.example.chilileafdisease.HomeActivity
 import com.example.chilileafdisease.InMemorySharedPreferences
 import com.example.chilileafdisease.MainActivity
+import com.example.chilileafdisease.TestDispatcherProvider
 import com.example.chilileafdisease.createTestInspectionViewModel
 import com.example.chilileafdisease.data.HistoryRepository
 import com.example.chilileafdisease.data.ImageInputValidator
@@ -46,7 +47,7 @@ class AuditArchitectureAndLifecycleTest {
         dispatcher: kotlinx.coroutines.CoroutineDispatcher,
         engine: LeafClassifierEngine = FakeLeafEngine("Fresh Leaf", 0.95f)
     ): InspectionViewModel {
-        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder())
+        val repo = HistoryRepository(InMemorySharedPreferences(), tempFolder.newFolder(), TestDispatcherProvider(dispatcher))
         return createTestInspectionViewModel(
             historyStore = repo,
             dispatcher = dispatcher,
@@ -161,7 +162,7 @@ class AuditArchitectureAndLifecycleTest {
         viewModel.submitClassification(
             inputId = "sentinel_req",
             loader = { ImageReadResult.Success(Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)) },
-            classifyBlock = { bitmap -> viewModel.getOrCreateClassifier().classify(bitmap) }
+            classifyBlock = { bitmap -> viewModel.injectedClassifierEngine().classify(bitmap) }
         )
         advanceUntilIdle()
 
@@ -196,8 +197,8 @@ class AuditArchitectureAndLifecycleTest {
     fun audit_AND_06_06() {
         val viewModel = createViewModel(StandardTestDispatcher(), FakeLeafEngine("Anthracnose", 0.92f))
 
-        val first = viewModel.getOrCreateClassifier()
-        val second = viewModel.getOrCreateClassifier()
+        val first = viewModel.injectedClassifierEngine()
+        val second = viewModel.injectedClassifierEngine()
 
         assertTrue(first === second)
         assertEquals(1, viewModel.classifierLoadCount)
